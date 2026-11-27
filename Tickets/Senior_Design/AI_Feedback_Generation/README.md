@@ -77,6 +77,8 @@ Add one row per decision, newest at the bottom.
 | 2026-11-26 | Esmeralda starts with basic generation; tuning is a later phase | Matthew | Tuning needs a working "before" to compare against, the way Haley's follows Henry's basic card |
 | 2026-11-26 | Work for the presentation is finished by **Sat Dec 5** | Matthew | Leaves time to prepare slides before Mon Dec 7 |
 | 2026-11-26 | Esmeralda designs the new team feedback document herself (a new collection; `CoachInsights` doesn't change) | Matthew | It's a good learning experience for her |
+| 2026-11-26 | Esmeralda owns the team document's design. Haley doesn't review it; Matthew reviews it like any other PR | Matthew | Esmeralda is in charge of her feature |
+| 2026-11-26 | Team feedback covers a fixed 7 days for now. A month and a semester are possible later | Matthew | A week matches the coach card; longer ranges come once a week works |
 | 2026-11-26 | Team feedback is generated from a button, not when the page loads | Matthew | The coach decides when a paid call is made |
 | 2026-11-26 | Esmeralda also writes user stories for when team feedback must be blocked, in the format of T-019 | Matthew | The roster has its own missing-data cases, and Dr. Jiang asked for these as stories |
 | 2026-11-26 | Athlete names sent to Claude: fine for now (only the leads' own data). For production, ask Dr. Jiang | Matthew | Same open issue as saving athletes' health metrics |
