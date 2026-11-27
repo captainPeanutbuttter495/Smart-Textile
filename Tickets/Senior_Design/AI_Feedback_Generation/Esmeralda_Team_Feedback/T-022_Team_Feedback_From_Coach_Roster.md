@@ -69,8 +69,8 @@ Three people work on AI feedback for the coach. This ticket is the third row.
     - the roster is test accounts with no data
   - **Don't rewrite T-019's cases.** What makes one athlete's day or week unusable (watch off overnight, charging, and so on) is Hannah's. Point to her story.
   - Add 3 short journeys (normal, blocked, warned) and a status table, like T-019.
-  - These stories answer open question 6. The numbers come from the stories, not from a guess in code.
-- [ ] **Design the saved team document yourself** (Matthew, 2026-11-26: this is yours to design). Use Haley's `CoachInsights` schema doc as the pattern: the path, each field with its type, and who can read it.
+  - These stories answer open question 5. The numbers come from the stories, not from a guess in code.
+- [ ] **Design the saved team document yourself.** You own it (Matthew, 2026-11-26); Matthew reviews it in your PR like any other work. Haley's `CoachInsights` schema doc is a good pattern to read: the path, each field with its type, and who can read it.
 - [ ] Write the 1-2 page design note: what the coach sees, the route, what is sent to Claude, the reply fields, the saved document, the stories' decisions, and answers to the open questions below.
 - [ ] Share it with Carlos and the group.
 - **Done when:** the stories and the note are shared, and Matthew and Carlos have agreed to them.
@@ -78,7 +78,8 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 ### P1: Roster summary (no Claude)
 - [ ] One server route for the signed-in coach's roster and one week, for example `GET /api/coach/team-summary?windowEnd=YYYY-MM-DD`.
   - Get the roster, then **one `authorize(...)` call for the athlete ids**, before reading any `DailyStats`. An athlete the coach can't access is left out, not shown as an error.
-  - `windowEnd` defaults to yesterday and can never be later than yesterday. The week is the 7 days ending on it.
+  - `windowEnd` defaults to yesterday and can never be later than yesterday. The feedback **always covers the 7 days ending on it** (decided). A month or a semester are possible later lengths, not built now.
+  - **Whole roster.** The athletes ticked on the Team Insights page don't change team feedback for now.
 - [ ] Per athlete, worked out **in code**, not by Claude:
   - days with sleep data, days with resting heart rate data (out of 7)
   - average sleep, and nights under 6 hours
@@ -91,7 +92,7 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 - [ ] **One Claude call per roster per week.** Athletes marked "not enough data" are left out of the call and counted.
 - [ ] Fixed reply fields, checked on the server before use. Starting proposal: `teamSummary` (a short paragraph), `sleep` (a list of points), `restingHeartRate` (a list of points). Settle the names in the design note.
 - [ ] Resting heart rate is compared to **the athlete's own week**, never to another athlete.
-- [ ] Real athlete names may be sent to Claude **for now**, because the roster is only Matthew and the co-leads. This is not settled for production (open question 5).
+- [ ] Real athlete names may be sent to Claude **for now**, because the roster is only Matthew and the co-leads. This is not settled for production (open question 4).
 - [ ] Record the tokens and cost of each call.
 - **Done when:** the route returns Claude's team feedback for a real roster (Matthew and Carlos on it), and the cost per roster is written down. **This is the Dec 5 deliverable.** It can be shown from the route's response if the page isn't ready.
 
@@ -116,17 +117,17 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 
 1. **Which `DailyStats` reader?** Build on PR #58's `teamDailyStats.cjs` (merge #58 first, or branch from it), or wait for Henry's per-athlete reader? Don't write a third one.
 2. **The Claude call and the key.** Henry owns the first Claude call on the dashboard server and his own key. Do you share his setup once it exists, or have your own key until then?
-3. **Does Haley review the team document's design?** Suggested, since she owns the dashboard's saved-data schemas. Not decided.
-4. **Whole roster and a fixed 7 days**, or the athletes and range the coach picks on Team Insights? Matthew is still deciding. Build P1 and P2 for the whole roster and 7 days until he answers.
-5. **Names sent to Claude in production.** Ask Dr. Jiang: may athlete names be sent to Claude, or do we send "Athlete 1, Athlete 2" and map the names back on the server? The same question is still open for saving athletes' health data. It doesn't block P2.
-6. **How many days make "enough data"** for one athlete, and **how many athletes** with a usable week are needed before a team call is made? Your P0 stories answer this.
-7. **What counts as a resting heart rate change worth mentioning?** A stated rule (for example, the last 3 days against the earlier 4, 5 bpm or more) is easier to defend than leaving it to Claude.
-8. **When an athlete leaves the roster,** is the saved team document dropped?
-9. **Demo roster.** Which coach account do Matthew and Carlos sit under, and do the test athletes (no data) stay on it?
+3. **How the coach picks which week.** Proposal, waiting on Matthew's OK: the end date of the range already picked on Team Insights is `windowEnd` (capped at yesterday), and the start date is ignored. With no range picked, the view uses yesterday. The view must say which 7 days it covers, because the picked range can be shorter or longer.
+4. **Names sent to Claude in production.** Ask Dr. Jiang: may athlete names be sent to Claude, or do we send "Athlete 1, Athlete 2" and map the names back on the server? The same question is still open for saving athletes' health data. It doesn't block P2.
+5. **How many days make "enough data"** for one athlete, and **how many athletes** with a usable week are needed before a team call is made? Your P0 stories answer this.
+6. **What counts as a resting heart rate change worth mentioning?** A stated rule (for example, the last 3 days against the earlier 4, 5 bpm or more) is easier to defend than leaving it to Claude.
+7. **When an athlete leaves the roster,** is the saved team document dropped?
+8. **Demo roster.** Which coach account do Matthew and Carlos sit under, and do the test athletes (no data) stay on it?
 
 ### Decided (2026-11-26, Matthew)
 
-- **Esmeralda designs the saved team document herself.** It is part of what she should learn from this ticket.
+- **Esmeralda designs and owns the saved team document.** No separate review by Haley; Matthew reviews it in her PR.
+- **A fixed 7 days.** Longer ranges (a month, a semester) are future work. Whole roster is the working rule until Matthew says otherwise.
 - **A "Generate" button** starts generation. Nothing is generated on page load.
 - **Real names may be sent to Claude for the demo**, because the roster is only Matthew and the co-leads.
 - **Esmeralda writes the blocking user stories for team feedback**, modeled on T-019.
