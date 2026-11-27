@@ -76,6 +76,10 @@ Add one row per decision, newest at the bottom.
 | 2026-11-26 | Esmeralda builds her own team feedback generation for the roster: own route, prompt, Claude call and saved document, from sleep and resting heart rate. This replaces the 11-25 "roll-up of saved insights" design | Matthew | Separate deliverables for Haley and Esmeralda; the only shared part is the thresholds |
 | 2026-11-26 | Esmeralda starts with basic generation; tuning is a later phase | Matthew | Tuning needs a working "before" to compare against, the way Haley's follows Henry's basic card |
 | 2026-11-26 | Work for the presentation is finished by **Sat Dec 5** | Matthew | Leaves time to prepare slides before Mon Dec 7 |
+| 2026-11-26 | Esmeralda designs the new team feedback document herself (a new collection; `CoachInsights` doesn't change) | Matthew | It's a good learning experience for her |
+| 2026-11-26 | Team feedback is generated from a button, not when the page loads | Matthew | The coach decides when a paid call is made |
+| 2026-11-26 | Esmeralda also writes user stories for when team feedback must be blocked, in the format of T-019 | Matthew | The roster has its own missing-data cases, and Dr. Jiang asked for these as stories |
+| 2026-11-26 | Athlete names sent to Claude: fine for now (only the leads' own data). For production, ask Dr. Jiang | Matthew | Same open issue as saving athletes' health metrics |
 
 ## Contents
 
