@@ -33,8 +33,8 @@ There are three places AI feedback shows up:
 | Speaks to | The athlete, as "you" | The coach, about the athlete | The coach, about the team |
 | What it says | A decision for the next session | A description of the week and things to check | Patterns across the team. It points to an athlete's card; it doesn't give a verdict on each athlete |
 | Calls Claude | Once per day | Once per athlete per week | Once per roster per week |
-| Reply fields | `headline`, `keySignals`, `focus` | `performanceSummary`, `keyInsights`, `needsAttention` | Not designed yet |
-| Saved as | `AIFeedback/{date}`, under the athlete | `CoachInsights/{windowEnd}`, under the athlete | A new team document, under the coach (not designed yet) |
+| Reply fields | `headline`, `keySignals`, `focus` | `performanceSummary`, `keyInsights`, `needsAttention` | Proposed: `teamSummary`, `sleep`, `restingHeartRate` (settled in the design note) |
+| Saved as | `AIFeedback/{date}`, under the athlete | `CoachInsights/{windowEnd}`, under the athlete | A new team document, under the coach. Proposed: `TeamInsights/{windowEnd}` |
 | When it doesn't run | No sleep and no workout that day; later the wear check (T-016) | `checkCoachData` blocks the week (for example too few days with data) | Not decided yet (for example too few athletes with a usable week) |
 | Stage | Built. Matthew tunes it | Henry builds the basic card (T-017). Haley tunes its prompt (T-020) | Esmeralda builds basic generation first (T-022). Tuning comes later |
 
@@ -75,10 +75,11 @@ Tuning needs a "before" to compare against. Haley has one because Henry's basic 
 
 ## Where Haley's and Esmeralda's work touch
 
-Only in one place: **the thresholds**.
+Mainly in one place: **the thresholds**.
 
 - Both prompts take their numbers (short sleep, a meaningful resting-HR change) from `Chris_Advice_Notes.md`.
 - If one of you thinks a threshold should change, it changes in the notes first, with Matthew, and then in both prompts.
+- The server's setup for calling Claude may also be shared with Henry's card. That's an open question in T-022.
 
 Everything else is separate: different pages, different prompt files, different saved documents. Haley can clear and regenerate her test weeks without affecting the team feedback.
 

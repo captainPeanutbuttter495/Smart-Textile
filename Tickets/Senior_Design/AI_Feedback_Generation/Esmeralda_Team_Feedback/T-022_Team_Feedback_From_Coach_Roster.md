@@ -1,6 +1,6 @@
 ---
 id: T-022
-title: "Coaching Dashboard: team feedback from the coach's roster (data check, then roll-up of athlete insights)"
+title: "Coaching Dashboard: team feedback for the coach's roster, generated from sleep and resting heart rate"
 area: Coaching Dashboard / AI
 priority: Medium
 status: DRAFT (for review with Matthew)
@@ -8,103 +8,130 @@ assignee: Esmeralda (proposed), with Matthew
 github_issue: —
 created: 2026-11-25
 updated: 2026-11-26
+target: Sat 2026-12-05 (P2). The presentation is Mon 12-07.
 ---
 
-# T-022: Team feedback from the coach's roster
+# T-022: Team feedback for the coach's roster
 
 > **Draft.** Not sent to Esmeralda yet. Open points before it goes out:
-> - Carlos agrees Esmeralda joins this work (decision 2026-11-24).
-> - **Which page the card goes on** is decided after talking to Carlos: the Coach Dashboard (`/coach`, next to her Mini Team Builder) or Team Insights (`/team-insights`, using the athletes and range the coach picks there).
-> - The ticket number T-022 is OK.
-> - **It's a new feature, so it goes out as a design proposal first** (Dr. Jiang's 11-24 email; Matthew confirmed on 11-25 that the email's rule covers the dashboard AI work too). Write the 1-2 page design note (see [[Design_Docs_Plan]], doc 2), then share it with Carlos and the group, or email everyone, **before P1 starts**.
+> - Carlos agrees Esmeralda joins this work, and agrees to a new view on Team Insights (his page).
+> - **It's a new feature, so it goes out as a design note first** (Dr. Jiang's 11-24 email). Write the 1-2 page note (see [[Design_Docs_Plan]], doc 2) and share it with Carlos and the group, or email everyone, **before P1 starts**.
+> - The open questions at the bottom of this ticket are answered in that note.
 >
-> **Esmeralda's idea (2026-11-25 meeting):** show each player's current condition from their AI feedback next to their name on the existing team roster. This matches steps 1-2 below: a data-check level per athlete first, then their `needsAttention` item. Use it as the starting sketch in P0. See [[2026-11-25_Senior_Design_Meeting_Notes]].
+> **Direction changed on 2026-11-26 (Matthew).** The 11-25 draft read Haley's saved athlete insights and made no Claude call. Now Esmeralda builds her **own** team feedback generation: her own route, her own prompt, her own Claude call, her own saved document. It never reads `CoachInsights`. Background and screenshots: [[Esmeralda_Branch_Review_And_Placement_Options]].
 
 ## User story
 
-> A coach opens the dashboard and, before clicking into any one athlete, sees how the **whole roster** looks this week: who has enough watch data for feedback, who doesn't and why, and which athletes have something that needs attention.
+> A coach opens Team Insights, picks "Team feedback", and reads how the **whole roster** slept this week and whether anyone's resting heart rate moved in a way worth a look, before clicking into any one athlete.
 
 ## Summary
 
-The individual coach AI card (Henry's T-017 P4, tuned by Haley in T-020) gives feedback for **one selected athlete** over 7 days. This ticket does the same for the **coach's roster**, built on top of that work instead of beside it:
+Three people work on AI feedback for the coach. This ticket is the third row.
 
-| Step | What the coach sees | AI call? | Waits on |
+| | Henry (T-017) | Haley (T-020) | **Esmeralda (this ticket)** |
 |---|---|---|---|
-| **1. Team data check** | "9 of 12 athletes have enough data this week", plus who's blocked or warned, and why | No | Henry's `checkCoachData` (T-017 P3) and Hannah's stories (T-019) |
-| **2. Team roll-up** | Every athlete whose saved insight has something in `needsAttention`, with that text, linking to their Athlete Info page | No (reads saved insights) | Henry's card (T-017 P4, about Wed 12-2) and Haley's `coachInsights` module (PR #67) |
-| **3. Team summary** (later, not this sprint) | A short team-level read from Claude | One call per roster per week | Steps 1-2, and a decision with Matthew |
+| About | One selected athlete, 7 days | The same card: tunes its prompt | The coach's whole roster, 7 days |
+| Metrics | All | All | **Sleep and resting heart rate only** |
+| Page | Athlete Info (`/info`) | Athlete Info (`/info`) | Team Insights (`/team-insights`), new view |
+| Prompt | Coach prompt (builds it) | Coach prompt (tunes it) | **Team prompt (her own file)** |
+| Saved as | `CoachInsights` | `CoachInsights` | **A new team document** |
+| Deliverable | Working card | Before/after table, cost per card | Claude feedback on a real roster, cost per roster |
 
-Steps 1 and 2 are this ticket. Step 3 is written down so the design leaves room for it, but it isn't built now.
+**What the team feedback says:** patterns across the roster ("sleep is short for most of the team on weekdays", "two athletes' resting heart rate rose late in the week"), with a link to each named athlete's page. It does **not** give a verdict on one athlete; that is the athlete card's job.
 
-**Why build on the individual card:** the rules for "not enough data" (T-019) and what gets saved (`CoachInsights`) already exist. Reusing them means the team view and the athlete card can never disagree, and the cost doesn't grow with roster size, because steps 1-2 make no Claude calls.
+**Basic generation first.** A simple prompt and a working result on real athletes come first. Tuning with Chris's notes is P4, later.
 
 ## What already exists (read first)
 
-**Start with the reading in [[T-023_Read_How_AI_Feedback_Works]]** (the `Feedback_Generation/` folder). It explains how the AI feedback works in the phone app, and how one athlete differs from a whole roster (`Individual_vs_Team_Feedback.md`). Then the code below:
+**Start with the reading in [[T-023_Read_How_AI_Feedback_Works]]** (the `Feedback_Generation/` folder). Then the code:
 
-- **The roster.** `GET /api/getUsers?coachId=<coach uid>` returns the coach's athletes (`server/modules/users/routes.js` → `listUsers` in `server/integrations/firebase/users.js`). It reads the coach's `authorizedAthletes` list. Your `useCoachRoster()` hook (PR #68) already calls it; Team Insights (`src/pages/TeamInsights.jsx`) does too.
-- **One roster per coach.** There are no separate teams yet. The Team Builder's groups ("Starting XI", "Bench Unit", "Recovery Group") are still mock data. So "team" here means the coach's whole roster.
-- **`authorizedAthletes` isn't cleared when a coach is removed** (T-017 edge case #1). So never trust the roster alone for access: every server read of an athlete's data goes through `authorize(req, "metrics.read", { athleteIds, ... })`, which checks the athlete's `coachList`.
-- **`checkCoachData(days, { today })`** (Henry, T-017 P3) returns `{ ok, level, usableDays, totalDays, reasons, warnings }` for one athlete's 7 days.
-- **`coachInsights.getCoachInsight(athleteUid, windowEnd)`** (Haley, PR #67) reads one athlete's saved insight for a week, including `status`, `level`, `reasons` and `needsAttention`.
-- **The mock cards** on the Coach Dashboard (`src/features/coach-dashboard/data/athletesToCheckOn.js` and others) say "Mock data… Replace with an API call". Step 2 can replace "Athletes to check on" if the card goes on `/coach`.
+- **The roster.** `GET /api/getUsers?coachId=<coach uid>` returns the coach's athletes (`listUsers` in `server/integrations/firebase/users.js`, from the coach's `authorizedAthletes`). Your `useCoachRoster()` hook (PR #68) already calls it; Team Insights does too.
+- **One roster per coach.** There are no separate teams. The Team Builder groups ("Starting XI", …) are mock. "Team" here means the coach's whole roster.
+- **`authorizedAthletes` isn't cleared when a coach is removed.** So never trust the roster alone: every server read of athlete data goes through `authorize(req, "metrics.read", { athleteIds, ... })`, which checks each athlete's `coachList`.
+- **The health data.** `Users/{uid}/DailyStats/{date}`, written by the phone app. Each day has `sleep.totalMinutes` (and stages, `bedTime`, `wakeTime`) and `restingHeartRate`. A missing value is saved as null. Only the server can read another user's `DailyStats`; the browser can't.
+- **A roster-wide `DailyStats` reader** exists in PR #58 (`homepage-states`, not merged): `server/integrations/firebase/teamDailyStats.cjs`. Whether you build on it is open question 1.
+- **Team Insights** (`src/pages/TeamInsights.jsx`). View modes (`compare`, `team-overlay`, `team-grid`, `team-avg`) are toggle buttons. Your change to this file is **one new button and one conditional render** of your own component. Nothing else in that file changes.
+- **No Claude call exists on the dashboard server yet.** Henry's T-017 P4 adds the first one. See open question 2.
 
 ## Phases
 
-### P0: Read and agree the shape (about 1 day)
-- [ ] Read T-017 (P3 and P4 and the edge-case table), T-019, and Haley's schema doc (`docs/backend/coach-insights-schema.md`).
-- [ ] With Matthew: confirm the page and sketch the card (a few lines or a wireframe). Show three states: everyone OK, some blocked, and roster empty.
-- **Done when:** the page and the sketch are agreed and written at the top of this ticket.
+### P0: Read, then the design note (before any code)
+- [ ] Do the reading in T-023.
+- [ ] Write the 1-2 page design note: what the coach sees, the route, what is sent to Claude, the reply fields, where it is saved, and answers to the open questions below.
+- [ ] Share it with Carlos and the group.
+- **Done when:** the note is shared and Matthew and Carlos have agreed to it.
 
-### P1: Team data check (step 1)
-- [ ] Add one server route that returns the check for every athlete on the coach's roster, for one week, for example `GET /api/coach/team-check?windowEnd=YYYY-MM-DD`.
+### P1: Roster summary (no Claude)
+- [ ] One server route for the signed-in coach's roster and one week, for example `GET /api/coach/team-summary?windowEnd=YYYY-MM-DD`.
   - Get the roster, then **one `authorize(...)` call for the athlete ids**, before reading any `DailyStats`. An athlete the coach can't access is left out, not shown as an error.
-  - Read each athlete's 7 days and run Henry's `checkCoachData` on them. Don't copy its rules into your code.
-  - Return per athlete: id, name, `level`, `usableDays`, `totalDays`, `reasons`.
-  - `windowEnd` works like Henry's card: it defaults to yesterday, and it can never be later than yesterday.
-- [ ] Add the card on the agreed page: counts at the top ("9 of 12 ready"), then the blocked and warned athletes with their reason in plain words.
-- **Done when:** with Matthew's and Carlos's real data, the card shows the right level for each athlete, and an athlete without enough data shows Henry's reason.
+  - `windowEnd` defaults to yesterday and can never be later than yesterday. The week is the 7 days ending on it.
+- [ ] Per athlete, worked out **in code**, not by Claude:
+  - days with sleep data, days with resting heart rate data (out of 7)
+  - average sleep, and nights under 6 hours
+  - average resting heart rate, and the change across the week
+- [ ] An athlete with too few days is marked "not enough data" and gets no averages.
+- **Done when:** for Matthew's and Carlos's real weeks, the route's numbers match their `DailyStats` documents by hand.
 
-### P2: Team roll-up of saved insights (step 2, after Henry's card is merged)
-- [ ] For each athlete that passed the check, read the saved insight for the same week with `getCoachInsight`. **Don't generate missing ones from this card.** An athlete without a saved insight shows "No insight yet. Open their page to generate one."
-- [ ] Show every athlete whose `needsAttention` isn't empty, with the first item, linking to their Athlete Info page.
-- [ ] If the card is on `/coach`, it replaces the mock "Athletes to check on" data.
-- **Done when:** after generating Matthew's and Carlos's individual cards, the team card shows their `needsAttention` items without making any Claude call.
+### P2: Basic generation (target Sat 12-05)
+- [ ] A team prompt in its own file. It gets the P1 numbers only, never raw `DailyStats`.
+- [ ] **One Claude call per roster per week.** Athletes marked "not enough data" are left out of the call and counted.
+- [ ] Fixed reply fields, checked on the server before use. Starting proposal: `teamSummary` (a short paragraph), `sleep` (a list of points), `restingHeartRate` (a list of points). Settle the names in the design note.
+- [ ] Resting heart rate is compared to **the athlete's own week**, never to another athlete.
+- [ ] Record the tokens and cost of each call.
+- **Done when:** the route returns Claude's team feedback for a real roster (Matthew and Carlos on it), and the cost per roster is written down. **This is the Dec 5 deliverable.** It can be shown from the route's response if the page isn't ready.
 
-### P3 (later, not this sprint): Team summary
-Not built in this ticket. Written down so P1-P2 leave room for it:
-- One Claude call per roster per week, sent the athletes' **saved summaries and `needsAttention` items**, never the raw `DailyStats`.
-- Saved like the individual insights (a team document per coach per week), and only regenerated when an athlete's insight changes.
-- Blocked athletes are left out of the call and counted ("3 athletes had too little data").
-- **Esmeralda owns this prompt** (Matthew, 2026-11-26). Haley owns the individual card's prompt. Both take their thresholds from [[Chris_Advice_Notes]], so the team summary and the athlete card never disagree.
+### P3: Save it and show it on Team Insights (bonus for 12-07, otherwise after)
+- [ ] Save the result as a team document, so reloading the page doesn't call Claude again. Proposed path: `Users/{coachUid}/TeamInsights/{windowEnd}`. This is a new collection; `CoachInsights` doesn't change.
+- [ ] A "Team feedback" view mode on `/team-insights`: the summary, the sleep and resting heart rate points, each named athlete linking to their Athlete Info page, and the "not enough data" list.
+- [ ] States to show: loading, no feedback yet, not enough athletes with data, error.
+- **Done when:** a coach opens the view, sees the saved feedback, and a reload makes no new Claude call.
 
-## Where this meets Haley's work (T-020)
+### P4 (later): Tune with Chris's notes
+- Thresholds come from [[Chris_Advice_Notes]], the same source Haley uses, so the team view and the athlete card don't disagree.
+- Use Haley's method from T-020: fixed weeks, before and after, side by side.
 
-Steps 1-2 show what Haley's tuned prompt saved for each athlete.
+## Kept separate from Haley's work (T-020)
 
-- The card shows the **first** `needsAttention` item. Haley's prompt puts the most important one first.
-- When Haley compares before and after, she clears the saved insight for her test weeks. Those weeks show "No insight yet" until she regenerates. She'll tell you first.
+- **Different files.** Haley edits Henry's coach prompt and `docs/coach-prompt-tuning.md`. You have your own prompt file, route and component.
+- **Different saved data.** You never read or write `CoachInsights`. Haley can clear and regenerate athlete insights at any time without affecting the team view.
+- **Shared, and nothing else:** the thresholds in [[Chris_Advice_Notes]] (from P4), and the Claude call setup (open question 2).
+
+## Open questions (answer in the design note)
+
+1. **Which `DailyStats` reader?** Build on PR #58's `teamDailyStats.cjs` (merge #58 first, or branch from it), or wait for Henry's per-athlete reader? Don't write a third one.
+2. **The Claude call and the key.** Henry owns the first Claude call on the dashboard server and his own key. Do you share his setup once it exists, or have your own key until then?
+3. **Who designs the team document?** You, following Haley's `CoachInsights` pattern, or Haley? Either way Haley reviews it.
+4. **Whole roster and a fixed 7 days**, or the athletes and range the coach picks on Team Insights?
+5. **A "Generate" button**, or generate when the view loads?
+6. **Names sent to Claude.** Send "Athlete 1, Athlete 2" and map the names back on the server?
+7. **How many days make "enough data"** for one athlete, and **how many athletes** with a usable week are needed before a team call is made?
+8. **What counts as a resting heart rate change worth mentioning?** A stated rule (for example, the last 3 days against the earlier 4, 5 bpm or more) is easier to defend than leaving it to Claude.
+9. **When an athlete leaves the roster,** is the saved team document dropped?
+10. **Demo roster.** Which coach account do Matthew and Carlos sit under, and do the test athletes (no data) stay on it?
 
 ## Rules
 
-- **Real data only.** No mock athletes in the team card. Missing data stays missing.
-- **Reuse, don't copy:** `checkCoachData`, the `coachInsights` module, and `useCoachRoster` (or the same `getUsers` call).
+- **Real data only.** No mock athletes. Missing data stays missing.
+- **Reuse, don't copy:** `useCoachRoster` (or the same `getUsers` call), and whichever `DailyStats` reader question 1 picks.
 - **Every route has one `authorize(...)` line** (copy `server/modules/metrics/routes.js`). Never decide access from a user id in the query.
-- **No tests or throwaway scripts in this ticket.** Kam writes the tests ([[T-021_Kam_AI_Feature_Tests]]). Send him the route and the card states when P1 is merged.
+- **The API key stays on the server** and is never committed.
+- **No tests or throwaway scripts in this ticket.** Kam writes the tests ([[T-021_Kam_AI_Feature_Tests]]). Send him the route and the view's states when P1 is merged.
 - No ticket or phase tags in code comments.
 
 ## Progress checklist
 
 | Phase | Status | Branch / PR |
 |---|---|---|
-| P0 Read and agree the shape | Draft, waiting on Carlos | — |
-| P1 Team data check | Not started | — |
-| P2 Team roll-up | Waits on T-017 P4 | — |
-| P3 Team summary | Later | — |
+| P0 Read, design note | Draft, waiting on Carlos | — |
+| P1 Roster summary | Not started | — |
+| P2 Basic generation (12-05) | Not started | — |
+| P3 Save and Team Insights view | Not started | — |
+| P4 Tune with Chris's notes | Later | — |
 
 ## Related
 
-- [[T-017_Coach_Athlete_Info_Real_Data_And_AI_Card]]: `checkCoachData` and the individual card.
-- [[T-019_Coach_AI_Guardrail_User_Stories]]: when the card must not run.
-- [[T-020_Coach_Prompt_Tuning_With_Chris]]: the tuned coach prompt that the roll-up reads from.
+- [[Esmeralda_Branch_Review_And_Placement_Options]]: what her branch does today, with screenshots.
+- [[T-023_Read_How_AI_Feedback_Works]]: the reading for P0.
+- [[T-017_Coach_Athlete_Info_Real_Data_And_AI_Card]]: Henry's athlete card and the first Claude call on the server.
+- [[T-020_Coach_Prompt_Tuning_With_Chris]]: Haley's tuning of the athlete card.
 - [[Sprint_2026-11-25_to_12-10]]: the current sprint.
