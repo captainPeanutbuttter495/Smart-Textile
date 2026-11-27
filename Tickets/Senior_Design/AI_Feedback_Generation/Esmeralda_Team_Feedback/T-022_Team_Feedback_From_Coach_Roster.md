@@ -55,11 +55,25 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 
 ## Phases
 
-### P0: Read, then the design note (before any code)
+### P0: Read, write the blocking stories, then the design note (before any code)
 - [ ] Do the reading in T-023.
-- [ ] Write the 1-2 page design note: what the coach sees, the route, what is sent to Claude, the reply fields, where it is saved, and answers to the open questions below.
+- [ ] **Write the user stories for when team feedback must be blocked or warned**, the way Hannah does for the athlete card in [[T-019_Coach_AI_Guardrail_User_Stories]]. Read T-019 first and reuse its format:
+  - "As a coach, when [what happened], I want the team feedback to [block / warn / allow], so that [why]."
+  - Then three lines under each story: **How we could tell** (which `DailyStats` field or roster fact), **Decision** (Block / Warn / Allow), **What the coach sees** (the exact sentence).
+  - Cases to start from. These are roster cases, different from T-019's:
+    - the roster is empty
+    - too few athletes have a usable week
+    - one athlete has no sleep data all week
+    - most of the roster's data is old (nobody synced this week)
+    - an athlete removed the coach but is still on the roster list
+    - the roster is test accounts with no data
+  - **Don't rewrite T-019's cases.** What makes one athlete's day or week unusable (watch off overnight, charging, and so on) is Hannah's. Point to her story.
+  - Add 3 short journeys (normal, blocked, warned) and a status table, like T-019.
+  - These stories answer open question 6. The numbers come from the stories, not from a guess in code.
+- [ ] **Design the saved team document yourself** (Matthew, 2026-11-26: this is yours to design). Use Haley's `CoachInsights` schema doc as the pattern: the path, each field with its type, and who can read it.
+- [ ] Write the 1-2 page design note: what the coach sees, the route, what is sent to Claude, the reply fields, the saved document, the stories' decisions, and answers to the open questions below.
 - [ ] Share it with Carlos and the group.
-- **Done when:** the note is shared and Matthew and Carlos have agreed to it.
+- **Done when:** the stories and the note are shared, and Matthew and Carlos have agreed to them.
 
 ### P1: Roster summary (no Claude)
 - [ ] One server route for the signed-in coach's roster and one week, for example `GET /api/coach/team-summary?windowEnd=YYYY-MM-DD`.
@@ -69,7 +83,7 @@ Three people work on AI feedback for the coach. This ticket is the third row.
   - days with sleep data, days with resting heart rate data (out of 7)
   - average sleep, and nights under 6 hours
   - average resting heart rate, and the change across the week
-- [ ] An athlete with too few days is marked "not enough data" and gets no averages.
+- [ ] An athlete with too few days is marked "not enough data" and gets no averages. "Too few" comes from your P0 stories.
 - **Done when:** for Matthew's and Carlos's real weeks, the route's numbers match their `DailyStats` documents by hand.
 
 ### P2: Basic generation (target Sat 12-05)
@@ -77,11 +91,13 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 - [ ] **One Claude call per roster per week.** Athletes marked "not enough data" are left out of the call and counted.
 - [ ] Fixed reply fields, checked on the server before use. Starting proposal: `teamSummary` (a short paragraph), `sleep` (a list of points), `restingHeartRate` (a list of points). Settle the names in the design note.
 - [ ] Resting heart rate is compared to **the athlete's own week**, never to another athlete.
+- [ ] Real athlete names may be sent to Claude **for now**, because the roster is only Matthew and the co-leads. This is not settled for production (open question 5).
 - [ ] Record the tokens and cost of each call.
 - **Done when:** the route returns Claude's team feedback for a real roster (Matthew and Carlos on it), and the cost per roster is written down. **This is the Dec 5 deliverable.** It can be shown from the route's response if the page isn't ready.
 
 ### P3: Save it and show it on Team Insights (bonus for 12-07, otherwise after)
-- [ ] Save the result as a team document, so reloading the page doesn't call Claude again. Proposed path: `Users/{coachUid}/TeamInsights/{windowEnd}`. This is a new collection; `CoachInsights` doesn't change.
+- [ ] Save the result as the team document you designed in P0, so reloading the page doesn't call Claude again. Starting suggestion for the path: `Users/{coachUid}/TeamInsights/{windowEnd}`. It is a new collection that holds the generated feedback, not a copy of the health numbers; `CoachInsights` doesn't change.
+- [ ] **Generation starts from a "Generate" button**, never on page load (Matthew, 2026-11-26). Opening the view only reads the saved document.
 - [ ] A "Team feedback" view mode on `/team-insights`: the summary, the sleep and resting heart rate points, each named athlete linking to their Athlete Info page, and the "not enough data" list.
 - [ ] States to show: loading, no feedback yet, not enough athletes with data, error.
 - **Done when:** a coach opens the view, sees the saved feedback, and a reload makes no new Claude call.
@@ -100,14 +116,20 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 
 1. **Which `DailyStats` reader?** Build on PR #58's `teamDailyStats.cjs` (merge #58 first, or branch from it), or wait for Henry's per-athlete reader? Don't write a third one.
 2. **The Claude call and the key.** Henry owns the first Claude call on the dashboard server and his own key. Do you share his setup once it exists, or have your own key until then?
-3. **Who designs the team document?** You, following Haley's `CoachInsights` pattern, or Haley? Either way Haley reviews it.
-4. **Whole roster and a fixed 7 days**, or the athletes and range the coach picks on Team Insights?
-5. **A "Generate" button**, or generate when the view loads?
-6. **Names sent to Claude.** Send "Athlete 1, Athlete 2" and map the names back on the server?
-7. **How many days make "enough data"** for one athlete, and **how many athletes** with a usable week are needed before a team call is made?
-8. **What counts as a resting heart rate change worth mentioning?** A stated rule (for example, the last 3 days against the earlier 4, 5 bpm or more) is easier to defend than leaving it to Claude.
-9. **When an athlete leaves the roster,** is the saved team document dropped?
-10. **Demo roster.** Which coach account do Matthew and Carlos sit under, and do the test athletes (no data) stay on it?
+3. **Does Haley review the team document's design?** Suggested, since she owns the dashboard's saved-data schemas. Not decided.
+4. **Whole roster and a fixed 7 days**, or the athletes and range the coach picks on Team Insights? Matthew is still deciding. Build P1 and P2 for the whole roster and 7 days until he answers.
+5. **Names sent to Claude in production.** Ask Dr. Jiang: may athlete names be sent to Claude, or do we send "Athlete 1, Athlete 2" and map the names back on the server? The same question is still open for saving athletes' health data. It doesn't block P2.
+6. **How many days make "enough data"** for one athlete, and **how many athletes** with a usable week are needed before a team call is made? Your P0 stories answer this.
+7. **What counts as a resting heart rate change worth mentioning?** A stated rule (for example, the last 3 days against the earlier 4, 5 bpm or more) is easier to defend than leaving it to Claude.
+8. **When an athlete leaves the roster,** is the saved team document dropped?
+9. **Demo roster.** Which coach account do Matthew and Carlos sit under, and do the test athletes (no data) stay on it?
+
+### Decided (2026-11-26, Matthew)
+
+- **Esmeralda designs the saved team document herself.** It is part of what she should learn from this ticket.
+- **A "Generate" button** starts generation. Nothing is generated on page load.
+- **Real names may be sent to Claude for the demo**, because the roster is only Matthew and the co-leads.
+- **Esmeralda writes the blocking user stories for team feedback**, modeled on T-019.
 
 ## Rules
 
@@ -122,7 +144,7 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 
 | Phase | Status | Branch / PR |
 |---|---|---|
-| P0 Read, design note | Draft, waiting on Carlos | — |
+| P0 Read, blocking stories, design note | Draft, waiting on Carlos | — |
 | P1 Roster summary | Not started | — |
 | P2 Basic generation (12-05) | Not started | — |
 | P3 Save and Team Insights view | Not started | — |
@@ -132,6 +154,7 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 
 - [[Esmeralda_Branch_Review_And_Placement_Options]]: what her branch does today, with screenshots.
 - [[T-023_Read_How_AI_Feedback_Works]]: the reading for P0.
+- [[T-019_Coach_AI_Guardrail_User_Stories]]: Hannah's blocking stories for the athlete card, the model for yours.
 - [[T-017_Coach_Athlete_Info_Real_Data_And_AI_Card]]: Henry's athlete card and the first Claude call on the server.
 - [[T-020_Coach_Prompt_Tuning_With_Chris]]: Haley's tuning of the athlete card.
 - [[Sprint_2026-11-25_to_12-10]]: the current sprint.
