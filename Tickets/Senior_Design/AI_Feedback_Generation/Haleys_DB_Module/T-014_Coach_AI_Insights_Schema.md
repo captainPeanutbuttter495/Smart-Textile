@@ -3,11 +3,11 @@ id: T-014
 title: "Coaching Dashboard: design and code the CoachInsights schema (the cache for the coach AI Insights card)"
 area: Coaching Dashboard / Data
 priority: High
-status: Draft
+status: In Progress
 assignee: Haley (Database Admin), with Matthew
 github_issue: —
 created: 2026-10-21
-updated: 2026-10-26
+updated: 2026-11-23
 ---
 
 # T-014: Coaching Dashboard: design and code the CoachInsights schema
@@ -41,9 +41,11 @@ You own the **shape of the saved insight**. That covers which document it lives 
 
 ## How we work
 
-- **Base branch:** `dashboard-dev-data-switch` (Carlos's up-to-date branch). Once Carlos pushes it to `main`, branch from `main` instead.
+- **Base branch: `main`.** Carlos's PR #52 merged `dashboard-dev-data-switch` into `main` on 2026-11-16, so that branch is old now. Pull `main` and branch from it.
 
-- One branch and one PR per phase, for example `feature/coach-insights-p1-schema` and `feature/coach-insights-store`.
+- **When you open a PR, check the `base:` dropdown says `main`.** The P1 PR (#54) was opened against `dashboard-dev-data-switch`, so it merged there and not into `main`. PR #62 moved the schema doc to `main`.
+
+- One branch and one PR per phase, for example `feature/coach-insights-p1-schema` and `feature/coach-insights-p2-module`.
 
 - Matthew reviews each PR. The review is the check for this ticket. **Don't write test files or throwaway scripts**; Kam adds tests in a later ticket.
 
@@ -104,14 +106,16 @@ flowchart LR
 - [ ] Read **the athlete data** below ("Reference: what the athlete app saves"). This is what Henry's route sends to Claude.
 - [ ] Read **the card** below ("Reference: the coach card"): its three sections and the data-quality cases.
 - [ ] Read **how coach access works** ("Reference: coach access").
-- [ ] Read Carlos's `server/integrations/firebase/users.js` on `dashboard-dev-data-switch`. It's the code pattern you'll copy in P2: a `create...` function that receives `{ db, FieldValue }` and returns an object of functions.
+- [ ] Read Carlos's `server/integrations/firebase/users.js` on `main`. It's the code pattern you'll copy in P2: a `create...` function that receives `{ db, FieldValue }` and returns an object of functions.
 - [ ] Also skim `server/dependencies.js`, which is where those modules get registered.
 - [ ] Write a list: for each card section, which fields the saved insight needs.
 - **Done when:** the list is in the description of your P1 PR.
 
-### Phase 1: Design the schema (a doc, no code)
+### Phase 1: Design the schema (a doc, no code) ✅ Done
 
-- [ ] Create `docs/coach-insights-schema.md`. It must contain:
+> **Done 2026-11-23.** PR #54 was approved and merged, with the 4 review fixes from [[T-014_P1_Review_Schema]] made in commit `a22272c`. The doc is at **`docs/backend/coach-insights-schema.md`**, not `docs/` as planned below. See "What P1 decided" under Phase 1 for what changed from this ticket's starting points.
+
+- [x] Create `docs/coach-insights-schema.md` (saved as `docs/backend/coach-insights-schema.md`). It must contain:
 
   - **The path.** The starting point is `Users/{athleteUid}/CoachInsights/{windowEnd}`, where `windowEnd` is the last day of the 7-day window (`YYYY-MM-DD`). Change it if you find a better one, and write down why.
 
@@ -125,9 +129,31 @@ flowchart LR
 
   - **2 example documents** in JSON: one normal insight, and one blocked because only 2 of 7 days were recorded. Decide whether a blocked result is saved at all, and say why.
 
-- **Done when:** Matthew approves the schema PR. 
+- **Done when:** Matthew approves the schema PR. ✅
+
+#### What P1 decided (the rules P2 has to follow)
+
+Everything below is in her doc. The section numbers refer to `docs/backend/coach-insights-schema.md`.
+
+| Topic | Decision | Section |
+|-------|----------|---------|
+| Path | Kept `Users/{athleteUid}/CoachInsights/{windowEnd}`. One insight per athlete per window, shared by all of the athlete's coaches | 1 |
+| Fields | `schemaVersion`, `windowStart`, `windowEnd`, `createdAt`, `performanceSummary`, `keyInsights`, `needsAttention`, `status`, `daysUsed`, `level`, `usableDays`, `totalDays`, `reasons`, `warnings`, `model`, `inputTokens`, `outputTokens` | 2 |
+| `status` | Only `"generated"` or `"blocked"`. There is no `"failed"` | 2, 3 |
+| `level` | `"ok"`, `"warn"` or `"block"`, the same names as Henry's `checkCoachData` | 2 |
+| Card text when generated | `performanceSummary` is a string, and `keyInsights` / `needsAttention` are string arrays. An empty `needsAttention` (`[]`) means "no concerns" | 2 |
+| Card text when blocked | All three are `null`, and so are `model`, `inputTokens` and `outputTokens` | 2, 3 |
+| `daysUsed` | `[{ date, syncedAt }]`, one entry per DailyStats doc that exists in the window. `syncedAt` is **ISO text or `null`**, never a Firestore timestamp | 2 |
+| Blocked results | **Saved**, so the reasons load without a new check | 3 |
+| Claude fails | Nothing is saved, the old insight stays, and the coach sees an error | 3 |
+| Claude reply format | The exact JSON the prompt returns | 6 (pulled forward from P3) |
+| For Henry | How the route calls the module, and the step-by-step flow | 7 (pulled forward from P3) |
+| Cache check | Reuse only if `daysUsed` matches today's days and `syncedAt` values. A `null` `syncedAt` always means "outdated" | 8 |
+| Regenerate | v1 has no `regeneratedCount` and no coach Regenerate button | 8 |
 
 ### Phase 2: Code the schema
+
+- [x] **Before you start:** the schema doc is on `main` (PR #62, merged 2026-11-23). Then pull `main` and create `feature/coach-insights-p2-module`. Keep `docs/backend/coach-insights-schema.md` open while you code; it's your spec.
 
 - [ ] Add `server/integrations/firebase/coachInsights.js`. It exports `createFirebaseCoachInsights({ db, FieldValue })`, which returns:
 
@@ -135,16 +161,28 @@ flowchart LR
     - Missing values become `null`, never `0`.
     - It sets `schemaVersion` and a `createdAt` of `FieldValue.serverTimestamp()`.
     - The athlete app's `toDailyStatsDoc` does the same job for `DailyStats` (see "Reference: a doc-builder example").
+    - What it should throw on, all taken from the "What P1 decided" table:
+      - `status` isn't `"generated"` or `"blocked"`, or `level` isn't `"ok"`, `"warn"` or `"block"`.
+      - `windowStart` or `windowEnd` isn't a `YYYY-MM-DD` string.
+      - `status: "generated"` with a missing card section: `performanceSummary` not a string, or `keyInsights` / `needsAttention` not arrays of strings.
+      - `status: "blocked"` with `level` not `"block"`. A blocked doc saves `null` for the three card fields and the three cost fields, whatever was passed in.
+      - A `daysUsed` entry without a `date`, or with a `syncedAt` that isn't text or `null`. Keep `syncedAt` exactly as given; don't turn it into a timestamp.
+      - `usableDays` or `totalDays` not a number, or `reasons` / `warnings` not arrays (use `[]` when there are none).
 
   - **`saveCoachInsight(athleteUid, windowEnd, input)`** builds the doc with `toCoachInsightDoc` and writes it, overwriting any old one for the same window.
 
   - **`getCoachInsight(athleteUid, windowEnd)`** returns the saved doc, or `null` if there isn't one.
 
-- [ ] Register it in `server/dependencies.js`. In the `"firestore"` branch of `forSource`, add `coachInsights: createFirebaseCoachInsights(firebase)`.
+- [ ] Register it in `server/dependencies.js` as `coachInsights: createFirebaseCoachInsights(firebase)`.
+  - It must be **Firebase in both modes** of the dashboard's Firebase/Postgres toggle. The toggle only switches where health data comes from. Saved insights are dashboard data, like profiles and invites, which always stay on Firebase.
+  - On `main`, `createDependencies` has an `application` object holding `users` and `invitations`, under the comment "Identity, profiles, roles, rosters and invitations have one owner in both modes". **Add `coachInsights` to that object**, and add the `require` at the top next to the others. Don't put it next to `metrics`, which is the part that switches per data source.
+  - The `firebase` object passed in already has `db` and `FieldValue` (see `server/integrations/firebase/admin.js`), so your factory gets what it needs.
 
-- [ ] Check every field against your P1 doc before you open the PR.
+- [ ] Check every field against `docs/backend/coach-insights-schema.md` before you open the PR. If the code made you change a rule, update the doc in the same PR.
 
-- **Done when:** the PR is open, its code matches the P1 doc, and `npm run lint` passes.
+- [ ] Open the PR with **`base: main`**.
+
+- **Done when:** the PR is open against `main`, its code matches the schema doc, and your new or changed files add no lint errors. The whole repo has existing lint problems, so `npm run lint` won't be clean; run `npx eslint server/integrations/firebase/coachInsights.js server/dependencies.js` instead.
 
 A starting point:
 
@@ -178,9 +216,13 @@ module.exports = { createFirebaseCoachInsights };
 
 ### Phase 3: Hand off + weekly report
 
-- [ ] Add a **"Claude reply format"** section to `docs/coach-insights-schema.md`: the exact JSON the coach prompt must return, so `toCoachInsightDoc` can take it as-is. Henry writes the prompt to match.
+- [x] Add a **"Claude reply format"** section to the schema doc. Done early, in P1 (section 6).
 
-- [ ] Add a **"For Henry"** section: how to call `getCoachInsight` and `saveCoachInsight` from a route (through the `coachInsights` dependency), and what `toCoachInsightDoc` throws on.
+- [x] Add a **"For Henry"** section. Done early, in P1 (section 7).
+
+- [ ] Once P2 merges, update section 7 if the module ended up different from what it says, and add the list of what `toCoachInsightDoc` throws on (from your code).
+
+- [ ] Tell Henry and Kam that P2 is on `main`. Henry's AI card (T-017 P4) uses it, and Kam writes its tests.
 
 - [ ] Send Matthew a **weekly report** (in the GitHub issue or a message):
   - What you decided, and why.
@@ -217,7 +259,7 @@ You can change any of these if you write down why in the P1 doc.
 | `source` | string | `"fitbit"`, `"healthkit"` or `"health_connect"` |
 | `device` | string or null | Watch model, if known |
 | `timezone` | string | IANA zone of the phone when saved |
-| `syncedAt` | timestamp | When it was saved |
+| `syncedAt` | timestamp | When it was saved. Henry's `dailyStats` reader hands it to the route as ISO text, which is what goes into `daysUsed` |
 | `steps` | number or null | Day total |
 | `vo2Max` | map or null | `{ low, high }` in ml/kg/min (a range, or one value where `low` = `high`) |
 | `sleep` | map or null | `totalMinutes`, `efficiency`, `deep`, `light`, `rem`, `wake`, `bedTime`, `wakeTime`, `stages` |
@@ -285,24 +327,28 @@ In the athlete app (`SmartClothingApp/src/services/healthStore.js`), `toDailySta
 
 | Phase | Status | Owner | Branch / PR |
 |-------|--------|-------|-------------|
-| P0 Read the inputs | Not started | Haley | — |
-| P1 Design the schema | Not started | Haley | — |
-| P2 Code the schema | Not started | Haley | — |
-| P3 Hand off + weekly report | Not started | Haley | — |
+| P0 Read the inputs | Not confirmed (her field list was due in the P1 PR description; ask her) | Haley | — |
+| P1 Design the schema | **Done**: merged 2026-11-23 (PR #54 into `dashboard-dev-data-switch`, then PR #62 to `main`) | Haley | `feature/coach-insights-p1-schema` |
+| P2 Code the schema | **Next**: ready to start | Haley | `feature/coach-insights-p2-module` |
+| P3 Hand off + weekly report | Partly done (sections 6 and 7 written in P1) | Haley | — |
 
 ## Acceptance criteria
 
-- [ ] `docs/coach-insights-schema.md` has the path, a field table with types and null rules, a document flowchart, and 2 example documents (one normal, one blocked).
+- [x] `docs/backend/coach-insights-schema.md` has the path, a field table with types and null rules, a document flowchart, and 2 example documents (one normal, one blocked).
 
-- [ ] The doc has the Claude reply format and a "For Henry" section.
+- [x] The doc has the Claude reply format and a "For Henry" section.
+
+- [x] The schema doc is on `main` (PR #62).
 
 - [ ] `server/integrations/firebase/coachInsights.js` exports `createFirebaseCoachInsights({ db, FieldValue })` with `toCoachInsightDoc`, `saveCoachInsight` and `getCoachInsight`.
 
 - [ ] `toCoachInsightDoc` produces exactly the fields in the doc, uses `null` (never `0`) for missing values, and throws a clear error on a bad shape.
 
-- [ ] The module is registered as `coachInsights` in the Firestore branch of `server/dependencies.js`.
+- [ ] The module is registered as `coachInsights` in the `application` object in `server/dependencies.js`, on Firebase in both toggle modes.
 
-- [ ] `npm run lint` passes
+- [ ] The new and changed files add no lint errors.
+
+- [ ] The P2 PR targets `main`.
 
 - [ ] Nothing was written to the real Firebase project.
 
@@ -321,12 +367,16 @@ In the athlete app (`SmartClothingApp/src/services/healthStore.js`), `toDailySta
 
 ## Open questions
 
-1. If an athlete has two coaches, do they share one insight per window? The starting path assumes yes, because the insight is about the athlete, not the coach.
-2. Is a blocked result saved (so the reasons load instantly), or not saved at all?
-3. Should the doc keep a `regeneratedCount` like `AIFeedback`, for a future cost cap 
+1. ~~If an athlete has two coaches, do they share one insight per window?~~ **Resolved in P1:** yes, it's stored under the athlete (section 1).
+2. ~~Is a blocked result saved?~~ **Resolved in P1:** yes (section 3).
+3. ~~Should the doc keep a `regeneratedCount`?~~ **Resolved in P1:** not in v1 (section 8).
+4. Carlos (2026-10-26): Postgres becomes the production store for **health data**, and Firebase keeps accounts and profiles. **Mostly resolved:** `dependencies.js` on `main` keeps app data (users, invitations) on Firebase in both modes, and `CoachInsights` joins that group. `daysUsed` holds only dates and ISO `syncedAt` text, so it works if days come from Postgres later. Matthew still confirms with Carlos that `CoachInsights` stays in Firebase long term.
+5. **New (Dr. Jiang, 2026-11-10):** Hannah and Haley will write the coach-card user stories for when AI feedback must **not** be generated (watch off overnight, charging, swimming, no sleep recorded, and so on). Those rules feed Henry's `checkCoachData` and land in the `level` / `reasons` / `warnings` fields this schema already has. A separate assignment will follow after the team meeting. Nothing changes in P2.
 
 ## Related Notes
 
+- [[T-014_P1_Review_Schema]]
+- [[T-014_Standup_Brief_Haley_Schema]]
 - [[T-017_Coach_Athlete_Info_Real_Data_And_AI_Card]]
 - [[Firestore_Health_Schema]]
 - [[T-009_Save_Daily_Stats_To_Firestore]]

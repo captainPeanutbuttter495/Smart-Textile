@@ -7,10 +7,17 @@ status: Ready
 assignee: Henry (Front/Back-end), with Matthew
 github_issue: —
 created: 2026-10-25
-updated: 2026-10-26
+updated: 2026-11-24
 ---
 
 # T-017: Athlete Info on real data, with a coach AI card that knows when not to run
+
+> **Update 2026-11-24 (sprint to the Dec 7-10 presentation, see [[Sprint_2026-11-25_to_12-10]]):**
+> - **P2 is dropped.** Jamie already owns the Athlete Info charts. Henry goes straight from P1 to P3 and P4.
+> - **P4 is "basic generation":** the route, a first coach prompt, the Claude call, the save, and the card. Haley tunes the prompt afterwards with Chris's advice, in [[T-020_Coach_Prompt_Tuning_With_Chris]].
+> - **P4 takes a chosen week.** The card uses the end of the page's date range as `windowEnd`, which defaults to yesterday and can never be later than yesterday. Carlos's data is about a month old, and Haley has to regenerate the same weeks, so "the 7 days ending yesterday" alone isn't enough.
+> - **Checkpoint Wed 12-2:** if P4 isn't merged by then, Haley pairs with Henry to finish it.
+> - Tests are Kam's, in [[T-021_Kam_AI_Feature_Tests]]. Keep the prompt builder, the reply parser and the cache comparison as separate exported functions, so he can test them without calling Claude.
 
 ## User story
 
@@ -46,7 +53,7 @@ You can start **today**. Only P4 waits on someone else.
 | Who / what | What it blocks | What you do |
 |---|---|---|
 | **Devon: API login** (`server/security/provider.js` denies everything, `src/security/backendTransport.js` throws) | Using the dashboard outside your laptop | Nothing to wait for. Develop in **local regression mode** (see P0). Every route has one `authorize(...)` line, like `server/modules/metrics/routes.js`. **Never edit `provider.js`, `backendTransport.js` or `boundary.js`**, and never read a user id from the query to decide access. |
-| **Devon: which coach may see which athlete** | Edge case 1 | Not your code. Devon's policy checks the athlete's `coachList` for the `metrics.read` action. Regression mode allows everything, so you won't see a 403 locally; that's expected. |
+| **Devon: which coach may see which athlete** | Edge case 1; real coaches using the dashboard (not your build) | Not your code. Regression mode allows everything, so you won't see a 403 locally; that's expected. **Update 2026-11-07:** on `dashboard-auth` (`71b3154`), `metrics.read` uses the coach's own `authorizedAthletes`, which the coach can edit. It has to switch to the athlete's `coachList` before the dashboard serves `DailyStats` to anyone beyond the team. That's logged in [[T-018_Invite_Consent_Field_Writes]], and it doesn't block P1-P4. |
 | **Haley: T-014** (`coachInsights` module + Claude reply format) | P4 only | P1 to P3 don't need it. Talk to Haley early about the Claude reply JSON (her P3), so your prompt and her `toCoachInsightDoc` match. Start P4 after her P2 PR is merged. |
 | **Carlos: `dashboard-dev-data-switch` → `main`** (PR #52, open; he has one fix to make before merging) | Nothing | Branch from `dashboard-dev-data-switch`. When PR #52 merges, rebase onto `main`. |
 | **Anthropic API key** | P4 only | **You get and manage your own key.** Put it in the server `.env` as `ANTHROPIC_API_KEY`, never in the frontend, never committed. Set a spend limit on it. |
@@ -175,7 +182,7 @@ flowchart LR
 - [ ] Mount the router in `server/app.js`, next to the other `create...Router(context)` calls.
 - **Done when:** the PR is open, the route returns real days in regression mode on Firestore and a 503 on boracle, and `npm run lint` passes.
 
-### Phase 2: Athlete Info on real data
+### Phase 2: Athlete Info on real data (DROPPED 2026-11-24; Jamie owns the charts)
 
 - [ ] `AthleteInfo.jsx` calls the new route with `backendJson`. Use **one** date range for the whole page (default: the 7 days ending yesterday), not one range per chart.
 - [ ] **Heart rate** (`HeartGraph.jsx`): plot from `heart.hr5min`.
@@ -218,7 +225,9 @@ flowchart LR
 - [ ] It runs on the **server**, inside the P4 route. A blocked card never reaches Claude.
 - **Done when:** the PR is open, the PR description walks through each edge case and says what the function returns for it, and `npm run lint` passes.
 
-### Phase 4: The coach AI card (after Haley's T-014 P2 is merged)
+### Phase 4: The coach AI card, basic generation (after Haley's PR #67 is merged)
+
+> Window: `windowEnd` comes from the page's date range (default yesterday, never later than yesterday), and the window is the 7 days ending on it. Wherever the steps below say "the 7 days ending yesterday", read "the 7 days ending `windowEnd`".
 
 - [ ] **Prerequisite (yours):** your own Anthropic key in the server `.env` as `ANTHROPIC_API_KEY`, with a spend limit set on it. Add `@anthropic-ai/sdk` to the dashboard's dependencies.
 - [ ] Add `POST /api/athletes/:athleteId/coach-insight` to `server/modules/athletes/routes.js`:
@@ -310,9 +319,9 @@ You can propose a change to any of these in your weekly report.
 |-------|--------|------------|-------------|
 | P0 Set up and read | Not started | — | — |
 | P1 DailyStats read API | Not started | — | — |
-| P2 Athlete Info on real data | Not started | P1 | — |
+| P2 Athlete Info on real data | Dropped (2026-11-24) | — | — |
 | P3 Data-quality check | Not started | — | — |
-| P4 Coach AI card | Not started | T-014 P2, P1, P3, your API key | — |
+| P4 Coach AI card (basic generation) | Not started, checkpoint Wed 12-2 | PR #67, P1, P3, your API key | — |
 
 ## Acceptance criteria
 
