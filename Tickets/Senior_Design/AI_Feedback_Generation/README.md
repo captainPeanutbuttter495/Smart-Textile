@@ -72,7 +72,10 @@ Add one row per decision, newest at the bottom.
 | 2026-11-25 | Haley helps Hannah with the stories until Henry's P4 is merged, then goes back to tuning | Matthew | Haley had nothing to do while waiting on PR #67 and Henry. For now this replaces "Hannah owns T-019 alone" |
 | 2026-11-25 | Dr. Jiang's 11-24 "design notes before implementing" rule covers the dashboard AI work too. T-022 goes out as a design proposal before any code | Matthew | It's a new feature; see [[Design_Docs_Plan]] |
 | 2026-11-26 | Haley and Esmeralda first read how the feedback works in the phone app ([[T-023_Read_How_AI_Feedback_Works]], the `Feedback_Generation/` folder). Reading only, nothing to write up | Matthew | They should learn it themselves before tuning or building on it, including how one athlete differs from a whole roster |
-| 2026-11-26 | Haley owns the individual coach card's prompt; Esmeralda owns the team prompt (T-022 P3). Both follow Chris's notes | Matthew | Haley works with individually selected athletes, Esmeralda with the coach's roster |
+| 2026-11-26 | Haley owns the individual coach card's prompt; Esmeralda owns the team prompt. Both follow Chris's notes | Matthew | Haley works with individually selected athletes, Esmeralda with the coach's roster |
+| 2026-11-26 | Esmeralda builds her own team feedback generation for the roster: own route, prompt, Claude call and saved document, from sleep and resting heart rate. This replaces the 11-25 "roll-up of saved insights" design | Matthew | Separate deliverables for Haley and Esmeralda; the only shared part is the thresholds |
+| 2026-11-26 | Esmeralda starts with basic generation; tuning is a later phase | Matthew | Tuning needs a working "before" to compare against, the way Haley's follows Henry's basic card |
+| 2026-11-26 | Work for the presentation is finished by **Sat Dec 5** | Matthew | Leaves time to prepare slides before Mon Dec 7 |
 
 ## Contents
 

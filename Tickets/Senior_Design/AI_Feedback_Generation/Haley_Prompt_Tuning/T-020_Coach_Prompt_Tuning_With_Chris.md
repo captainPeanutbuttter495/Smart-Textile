@@ -61,12 +61,11 @@ The two prompts stay **separate** (Matthew's decision, Nov 24), but they follow 
 
 ## Where this meets Esmeralda's work (T-022)
 
-Esmeralda's team view ([[T-022_Team_Feedback_From_Coach_Roster]]) doesn't call Claude in its first two steps. It reads the insights your prompt saved, one per athlete. So what you tune is what her card shows.
+Esmeralda builds team feedback for the coach's whole roster ([[T-022_Team_Feedback_From_Coach_Roster]]). It's a separate feature: its own page (Team Insights), its own prompt, its own Claude call and its own saved document. It doesn't read the insights your prompt saves.
 
-- **Keep the reply format.** Her roll-up reads `needsAttention`.
-- **Put the most important `needsAttention` item first.** Her card shows the first item for each athlete. Add this as a prompt rule in P2.
-- **Tell Esmeralda before you clear saved insights** (P3). Until you regenerate, her card shows "No insight yet" for those weeks.
-- **A later team summary has its own prompt, and Esmeralda owns it.** It takes its thresholds from [[Chris_Advice_Notes]], like yours does.
+- **The only shared part is the thresholds.** Both prompts take their numbers (short sleep, a meaningful resting-HR change) from [[Chris_Advice_Notes]]. If you think a threshold should change, it changes in the notes first, with Matthew, so her prompt follows.
+- **You can clear and regenerate your test weeks freely** (P3). It doesn't affect her feature.
+- **Team-level wording isn't yours.** You tune the card for one selected athlete.
 
 More in `Feedback_Generation/Individual_vs_Team_Feedback.md`.
 
@@ -99,9 +98,7 @@ More in `Feedback_Generation/Individual_vs_Team_Feedback.md`.
 - [ ] Turn each piece of Chris's weekly-coach advice into a prompt change. Write one line per change: *what Chris said → what changed in the prompt.* For example:
   - "Chris: one bad night in a week isn't worth flagging" → "Only put sleep in needsAttention if it was short on 3 or more nights."
 - [ ] Keep Haley's reply format exactly (`performanceSummary`, `keyInsights[]`, `needsAttention[]`), so your module keeps accepting it.
-- [ ] Keep the "don't invent numbers" rule: every insight must point to a number in the data.
-- [ ] Add the ordering rule: `needsAttention` lists the most important item first (the team view shows the first one).
-- **Done when:** the prompt change is on your branch, and the change list is in the doc.
+- [ ] Keep the "don't invent numbers" rule: every insight must point to a number in the data.- **Done when:** the prompt change is on your branch, and the change list is in the doc.
 
 ### P3: Regenerate and compare
 - [ ] Clear the saved `CoachInsights` doc for each chosen week (Firebase console, Matthew's and Carlos's test weeks only). The cache only refreshes when the **data** changes, not when the **prompt** changes, so without this you'd just get the old answer back.

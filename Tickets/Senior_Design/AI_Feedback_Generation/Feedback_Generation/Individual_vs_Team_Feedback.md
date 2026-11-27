@@ -1,38 +1,42 @@
 ---
 title: "One athlete vs the whole roster: three levels of AI feedback"
 created: 2026-11-26
+updated: 2026-11-26
 for: Haley, Esmeralda
 ---
 
 # One athlete vs the whole roster: three levels of AI feedback
 
-Written 2026-11-26. Level 1 is built and running. Level 2 is being built now. Level 3 is a draft that still needs Carlos's OK.
+Written 2026-11-26. Level 1 is built and running. Level 2 is being built now. Level 3 is planned: it needs a design note and the group's OK before any code.
 
 ## The short version
 
-There are three places AI feedback shows up, and each one builds on the one before:
+There are three places AI feedback shows up:
 
 1. **The athlete's day** (phone app). The athlete sees feedback on one day.
 2. **The coach's card for one athlete** (dashboard). The coach picks an athlete and sees feedback on their last 7 days.
-3. **The team view** (dashboard). The coach sees the whole roster at once.
+3. **Team feedback for the roster** (dashboard). The coach sees feedback on the whole roster's week.
 
-**Each level reads what the level below saved.** The coach card reads the days the phone saved. The team view reads the insights the coach card saved. Nothing is measured or judged twice.
+**All three read the same saved days** (`DailyStats`, saved by the phone app). Each one has its **own prompt, its own Claude call and its own saved result**. They don't read each other's results.
+
+**What they share is the thresholds**: what counts as a short night or a real change in resting heart rate. Those come from one place, `Chris_Advice_Notes.md`, so the athlete, the coach card and the team feedback never say opposite things.
 
 ## Side by side
 
-| | 1. Athlete's day | 2. Coach card, one athlete | 3. Team view, the roster |
+| | 1. Athlete's day | 2. Coach card, one athlete | 3. Team feedback, the roster |
 |---|---|---|---|
-| Where | Phone app | Dashboard, Athlete Info page | Dashboard, page not decided yet |
+| Where | Phone app | Dashboard, Athlete Info page | Dashboard, Team Insights page (planned) |
 | Who reads it | The athlete | The coach | The coach |
-| Covers | One athlete, 1 day | One selected athlete, 7 days | Every athlete on the coach's roster, the same 7 days |
-| Question it answers | How did my day go, and what should my next session look like? | How is this athlete trending, and what needs my attention? | Who has enough data, and which athletes should I look at first? |
+| Covers | One athlete, 1 day | One selected athlete, 7 days | Every athlete on the coach's roster, 7 days |
+| Metrics | Sleep, resting HR, zones, steps, workouts | All of the saved day's metrics | **Sleep and resting heart rate only**, to start |
+| Question it answers | How did my day go, and what should my next session look like? | How is this athlete trending, and what needs my attention? | How is my team doing this week, and who should I look at? |
 | Speaks to | The athlete, as "you" | The coach, about the athlete | The coach, about the team |
-| Data that goes in | The day read from the watch | The athlete's 7 saved `DailyStats` days | Each athlete's saved coach insight |
-| Calls Claude? | Yes, once per day | Yes, once per athlete per week | Steps 1-2: **no**. A team summary later: once per roster per week |
-| Reply fields | `headline`, `keySignals`, `focus` | `performanceSummary`, `keyInsights`, `needsAttention` | Steps 1-2: none, it shows saved fields. Later summary: not designed yet |
-| Saved as | `AIFeedback/{date}` | `CoachInsights` (one per athlete per week) | Nothing new in steps 1-2 |
-| When it doesn't run | No sleep and no workout that day; later the wear check (T-016) | `checkCoachData` blocks the week (for example too few days with data) | An athlete who is blocked shows the reason instead of an insight |
-| Who works on it | Matthew | Henry builds it (T-017), Haley tunes the prompt (T-020) | Esmeralda (T-022) |
+| What it says | A decision for the next session | A description of the week and things to check | Patterns across the team. It points to an athlete's card; it doesn't give a verdict on each athlete |
+| Calls Claude | Once per day | Once per athlete per week | Once per roster per week |
+| Reply fields | `headline`, `keySignals`, `focus` | `performanceSummary`, `keyInsights`, `needsAttention` | Not designed yet |
+| Saved as | `AIFeedback/{date}`, under the athlete | `CoachInsights/{windowEnd}`, under the athlete | A new team document, under the coach (not designed yet) |
+| When it doesn't run | No sleep and no workout that day; later the wear check (T-016) | `checkCoachData` blocks the week (for example too few days with data) | Not decided yet (for example too few athletes with a usable week) |
+| Stage | Built. Matthew tunes it | Henry builds the basic card (T-017). Haley tunes its prompt (T-020) | Esmeralda builds basic generation first (T-022). Tuning comes later |
 
 ## What changes from level 1 to level 2
 
@@ -43,33 +47,40 @@ Going from one day to seven days of one athlete changes the kind of thing the AI
 - **The reader changes.** The athlete gets a decision ("hold steady next run"). The coach gets a description and a list of things to check, and the coach decides what to do.
 - **Missing days become a real problem.** One day either has data or it doesn't. A week can have 4 good days and 3 empty ones, so there are rules for when a week is good enough (`checkCoachData`, Hannah's stories in T-019).
 
-What stays the same: the thresholds. A short night is the same number of hours in both prompts, so the athlete and the coach are never told opposite things. Both follow `Chris_Advice_Notes.md`.
-
 ## What changes from level 2 to level 3
 
-Going from one athlete to a roster is a different kind of change. It's less about the AI and more about **collecting what already exists**.
+Going from one athlete to a roster changes the question. The coach card asks "how is this person doing?". Team feedback asks "what's happening across my team, and where should I look first?".
 
-- **Steps 1 and 2 make no new Claude calls.**
-  - Step 1 runs the same data check on every athlete: "9 of 12 athletes have enough data this week", and why the others don't.
-  - Step 2 reads each athlete's saved insight and lists the ones with something in `needsAttention`.
-- **So the cost doesn't grow with the roster.** A 50-athlete team view costs the same as a 5-athlete one, because it only reads what's saved.
-- **The team view can't disagree with the athlete's card.** It shows the same saved text, not a second opinion.
-- **It depends on the cards existing.** If nobody has opened an athlete's card that week, there's no saved insight. The team view says "No insight yet" and doesn't generate one.
-- **Access is checked per athlete.** The roster list alone isn't trusted. Every read goes through `authorize(...)`, which checks that the athlete still lists this coach.
+- **Many athletes go into one call.** Sending every athlete's raw days would be long and expensive. The server first works out a few numbers per athlete (average sleep, nights under 6 hours, average resting HR, how resting HR moved across the week, days with data), and Claude gets one short line per athlete.
+- **The math is done in code.** Claude describes the numbers; it doesn't calculate them. That leaves less room for invented figures.
+- **Resting heart rate is personal.** 58 bpm for one athlete and 72 for another says nothing by itself. Each athlete is compared with **their own week**, never with another athlete. Sleep hours can be compared directly.
+- **Fewer metrics.** It starts with sleep and resting heart rate: almost every athlete has them every day, and they're the signals the thresholds cover.
+- **It describes patterns, not people.** "Four athletes slept under 6 hours on three or more nights" is team feedback. The detail on each of those athletes is on their own card.
+- **Missing data has two layers.** An athlete can have too little data for the week, and the team can have too few athletes with enough data. Both need a rule.
+- **The roster can change.** If an athlete removes the coach, they must drop out of the next team feedback, and access is checked per athlete, not from the roster list alone.
 - **"Team" means the coach's whole roster.** There are no separate teams or groups yet.
 
-A **team summary written by Claude** is a possible third step, for later. It would get the athletes' saved summaries and `needsAttention` items, never the raw daily data. It would need its own prompt, and that prompt would use the same thresholds from Chris's notes.
+## Building first, tuning second
 
-## How Haley's and Esmeralda's work connect
+Haley and Esmeralda are at different stages, and that's the main difference between their tickets.
 
-Haley's tuned prompt decides what gets saved for each athlete. Esmeralda's team view shows what was saved. So Haley's work flows straight into Esmeralda's.
+| | Haley (T-020) | Esmeralda (T-022) |
+|---|---|---|
+| Starts from | A working basic card that Henry builds | Nothing yet: no team prompt exists |
+| Work | **Tune**: change the prompt's rules with Chris's advice | **Build**: a roster summary, a basic prompt, one Claude call, then a saved result and a view |
+| Shows | Before and after on the same weeks, and the cost per card | Team feedback generated from real roster data |
+| Tuning | Now | A later phase, with the same before/after method |
 
-| Where they touch | What to do |
-|---|---|
-| **The reply format.** The team view reads `needsAttention`. | Haley keeps the three fields exactly as they are. |
-| **The order of `needsAttention`.** The team view shows the first item. | Haley's prompt puts the most important item first. |
-| **Clearing saved insights.** To compare before and after, Haley deletes the saved insight for her test weeks and regenerates. Until she does, the team view shows "No insight yet" for those weeks. | Haley tells Esmeralda before she clears anything. |
-| **The thresholds.** A later team summary has its own prompt, which Esmeralda writes. | Both take their numbers from `Chris_Advice_Notes.md`, so the team summary and the athlete card agree. |
+Tuning needs a "before" to compare against. Haley has one because Henry's basic card comes first. Esmeralda builds her own basic version first, for the same reason.
+
+## Where Haley's and Esmeralda's work touch
+
+Only in one place: **the thresholds**.
+
+- Both prompts take their numbers (short sleep, a meaningful resting-HR change) from `Chris_Advice_Notes.md`.
+- If one of you thinks a threshold should change, it changes in the notes first, with Matthew, and then in both prompts.
+
+Everything else is separate: different pages, different prompt files, different saved documents. Haley can clear and regenerate her test weeks without affecting the team feedback.
 
 ## Where to read more
 
@@ -77,4 +88,4 @@ Haley's tuned prompt decides what gets saved for each athlete. Esmeralda's team 
 - `Slide_07_Two_Prompts.md`: the athlete's and the coach's reply fields next to each other.
 - [[T-017_Coach_Athlete_Info_Real_Data_And_AI_Card]]: the coach card and `checkCoachData`.
 - [[T-020_Coach_Prompt_Tuning_With_Chris]]: tuning the coach prompt.
-- [[T-022_Team_Feedback_From_Coach_Roster]]: the team view.
+- [[T-022_Team_Feedback_From_Coach_Roster]]: team feedback for the roster.

@@ -11,7 +11,7 @@ for: Haley, Esmeralda
 
 **Who it's for:**
 - **Haley**, who tunes the coach card's prompt for one selected athlete ([[T-020_Coach_Prompt_Tuning_With_Chris]]).
-- **Esmeralda**, who builds the team view from the coach's roster ([[T-022_Team_Feedback_From_Coach_Roster]]).
+- **Esmeralda**, who builds team feedback for the coach's roster ([[T-022_Team_Feedback_From_Coach_Roster]]).
 
 The ticket for this reading is [[T-023_Read_How_AI_Feedback_Works]]. You only need to read. There's nothing to write up.
 
@@ -27,7 +27,7 @@ About 1.5 to 2 hours in total. Parts 1 and 2 matter most.
 |---|---|---|
 | 1 | `How_AI_Feedback_Works.md` | The main explainer: what Claude is given, the thresholds, which signal wins, and the "knobs" we can change |
 | 2 | `Current_Athlete_Prompt_Snapshot.md` | The real prompt text from the code, so you can see the rules exactly as Claude reads them |
-| 3 | `Individual_vs_Team_Feedback.md` | One athlete's day, one athlete's week, and a whole roster: how they differ and how they build on each other |
+| 3 | `Individual_vs_Team_Feedback.md` | One athlete's day, one athlete's week, and a whole roster: how they differ, and what they share |
 
 ### Part 2: a real example (about 20 min)
 

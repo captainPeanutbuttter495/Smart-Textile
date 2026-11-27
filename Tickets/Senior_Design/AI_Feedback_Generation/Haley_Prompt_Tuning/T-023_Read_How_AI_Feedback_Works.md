@@ -14,7 +14,7 @@ updated: 2026-11-26
 
 ## Summary
 
-Before you work on the coach side, read how AI feedback already works in the Smart Textile phone app. The coach card and the team view follow the same ideas: rules written into a prompt, a few thresholds, a fixed reply format, and a saved result so nothing is paid for twice.
+Before you work on the coach side, read how AI feedback already works in the Smart Textile phone app. The coach card and the team feedback follow the same ideas: rules written into a prompt, a few thresholds, a fixed reply format, and a saved result so nothing is paid for twice.
 
 Everything is collected in one folder: `AI_Feedback_Generation/Feedback_Generation/`. Start with its `README.md`, which gives the reading order.
 
@@ -26,7 +26,7 @@ Everything is collected in one folder: `AI_Feedback_Generation/Feedback_Generati
 ## Why
 
 - **The coach prompt starts from the athlete prompt's ideas.** If you know why the athlete rules look the way they do, you can tell which ones still make sense over a week or across a roster.
-- **The three levels build on each other.** The coach card reads the days the phone saved, and the team view reads what the coach card saved. A change at one level shows up at the next.
+- **All three levels read the same saved days and share the same thresholds.** The athlete's feedback, the coach card and the team feedback each have their own prompt, but they must never say opposite things.
 - **You'll both be asked about it** in the Mon Dec 7 presentation.
 
 ## What to read
@@ -50,8 +50,8 @@ You should be able to answer these for yourself afterwards:
 4. What does Claude's reply look like, and why is it fixed fields and not a paragraph?
 5. When is Claude not called at all?
 6. What changes when the feedback covers 7 days of one athlete?
-7. What changes when it covers a whole roster? Why does the team view make no new Claude calls in its first two steps?
-8. Where does Haley's work feed into Esmeralda's?
+7. What changes when it covers a whole roster? Why is resting heart rate compared with the athlete's own week and not with other athletes?
+8. What do Haley's prompt and Esmeralda's prompt share, and what is separate?
 
 ## Done when
 
