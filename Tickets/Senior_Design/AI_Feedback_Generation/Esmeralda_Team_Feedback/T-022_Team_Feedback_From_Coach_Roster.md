@@ -4,7 +4,7 @@ title: "Coaching Dashboard: team feedback for the coach's roster, generated from
 area: Coaching Dashboard / AI
 priority: Medium
 status: DRAFT (for review with Matthew)
-assignee: Esmeralda (blocking stories + P1), Matthew (design note), Hannah (P2 + team guardrails), Haley (P3 save + view), with Matthew
+assignee: Overview. Work in T-024 (Esmeralda), T-025 (Hannah), T-026 (Haley); design note by Matthew
 github_issue: "#77 (body drafted in [[Issue77_Team_Feedback_Draft]])"
 created: 2026-11-25
 updated: 2026-12-03
@@ -13,22 +13,21 @@ target: Sat 2026-12-05 (P2). The presentation is Mon 12-07.
 
 # T-022: Team feedback for the coach's roster
 
-> **Split into three owners (2026-12-03, Matthew).** Esmeralda asked to share the ticket. The phases now go to three people:
+> **Now an overview: the work is in three tickets (2026-12-03, Matthew).** Esmeralda asked to share the ticket. Each person works from their own ticket; this file keeps the background, open questions and decisions.
 >
-> | Who | Phases | What |
+> | Who | Ticket | What |
 > |---|---|---|
-> | **Esmeralda** | P0 stories, P1 | The reading, the **team blocking stories**, and the roster summary route: the per-athlete math, no Claude |
-> | **Matthew** | Design note | The 1-2 page note, so Esmeralda can focus on the stories and a working route (changed 12-03) |
-> | **Hannah** | P2 + team guardrails | The team prompt and the Claude call, plus the block/warn checks before the call, coded from Esmeralda's P0 stories |
-> | **Haley** | P3 | The saved team document: its module and its schema doc (her `CoachInsights` pattern), the "Generate" button and the "Team feedback" view |
+> | **Esmeralda** | [[T-024_Team_Blocking_Stories_And_Roster_Summary]] | The "don't call Claude" stories for a roster, and the route that works out each athlete's sleep and resting heart rate numbers (no Claude, nothing on screen) |
+> | **Hannah** | [[T-025_Team_Guardrails_And_Generation]] | The guardrails coded from Esmeralda's stories, the team prompt, the Claude call, and saving through Haley's module. After her PR #71 merges |
+> | **Haley** | [[T-026_Team_Insights_Save_And_View]] | The `TeamInsights` schema doc and module (like her `CoachInsights` work), the Generate button and the Team feedback view on `/team-insights` |
+> | **Matthew** | — | The design note, written separately. **It no longer gates anyone's code.** |
 >
-> - **Order.** Matthew's design note gates everyone: nobody writes code until it has been emailed (Dr. Jiang's 11-24 rule). Then P1 (Esmeralda), P2 (Hannah), and P3 (Haley) can overlap: Haley builds against P2's reply fields as the note defines them.
-> - **The saved document.** The note proposes it (path, reply fields, who can read it). Haley writes the schema doc and the module in her PR, and Matthew reviews it there. This replaces the 11-26 decision that Esmeralda designs and owns it.
-> - **Hannah's other work comes first.** Finish and merge PR #71 (T-019, [[PR71_Followup_Review]]) before P2. Henry's four uncoded athlete-card cases (C, E, L, K in `dataQuality.js`) are also Hannah's, but only **after Henry's PR #89 merges and after Dec 7**, so she doesn't edit the file he's still fixing.
-> - **Haley's T-020 tuning** is unchanged; P3 is added to it.
-> - Each person's section below is marked with their name. Everything else in the ticket still applies to all three.
+> - **No waiting.** All three start now. Two short agreements replace the note as the hand-off: Esmeralda and Hannah agree the names of the numbers; Hannah and Haley agree the saved fields and `getTeamInsight` / `saveTeamInsight`.
+> - **Hannah's later work:** Henry's four uncoded athlete-card cases (C, E, L, K in `dataQuality.js`), after his PR #89 merges and after Dec 7.
+> - **Haley's T-020 tuning** is unchanged; T-026 is added to it.
+> - The phase sections below are the original plan. Where they differ from T-024, T-025 or T-026, the person's ticket wins.
 
-> **Go-ahead (2026-12-01, Matthew).** Carlos agreed. PR #68 (closes #73) and PR #58 are merged into main. Esmeralda starts **P0 now**. **P1 code starts once the design note has been emailed** to Dr. Jiang's thread (Muhammad, Carlos, Matthew) and the group. Aim to send it by Wed 12-2. Branch from current main. She doesn't wait on Henry's PRs for P0 or P1. Only P2 needs his Claude call (PR #92, stacked on #89, still in review).
+> **Go-ahead (2026-12-01, Matthew).** Carlos agreed. PR #68 (closes #73) and PR #58 are merged into main. Esmeralda starts **P0 now**. ~~P1 code starts once the design note has been emailed~~ (gate removed 12-03). Branch from current main. She doesn't wait on Henry's PRs for P0 or P1. Only P2 needs his Claude call (PR #92, stacked on #89, still in review).
 
 > **GitHub issues (2026-11-30).** Esmeralda opened three issues on 11-29. They're being cleaned up so the AI work runs as one phased issue:
 > - **#77** "AI Feature on Team Builder" (blank) becomes **this ticket's issue**: renamed to "AI team feedback for the coach's roster", with the phase checklist as its body. The draft to paste is [[Issue77_Team_Feedback_Draft]]. The feature goes on **Team Insights**, not Team Builder.
@@ -98,7 +97,7 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 - [ ] Share the stories with Matthew. He puts their decisions into the design note.
 - **Done when:** the stories are shared and Matthew has agreed to them.
 
-**The design note (Matthew, changed 12-03).** Matthew writes the 1-2 page note himself: what the coach sees, the route, what is sent to Claude, the reply fields, a proposal for the saved team document (path, fields, who can read it), the stories' decisions, and answers to the open questions below. He emails it to Dr. Jiang's thread and the group. No one's code starts before it goes out.
+**The design note (Matthew, changed 12-03).** Matthew writes the 1-2 page note: what the coach sees, the route, what is sent to Claude, the reply fields, a proposal for the saved team document (path, fields, who can read it), the stories' decisions, and answers to the open questions below. He emails it to Dr. Jiang's thread and the group. It doesn't gate anyone's code (12-03).
 
 ### P1 (Esmeralda): Roster summary (no Claude)
 - [ ] One server route for the signed-in coach's roster and one week, for example `GET /api/coach/team-summary?windowEnd=YYYY-MM-DD`.
@@ -113,7 +112,7 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 - **Done when:** for Matthew's and Carlos's real weeks, the route's numbers match their `DailyStats` documents by hand.
 
 ### P2 (Hannah): Basic generation and team guardrails (target Sat 12-05)
-- Starts after PR #71 is merged and the design note is emailed. Builds on Esmeralda's P1 route and Henry's Claude client (PR #92).
+- Starts after PR #71 is merged. Builds on Esmeralda's P1 route and Henry's Claude client (PR #92).
 - [ ] **Team guardrails:** code Esmeralda's P0 stories as checks that run **before** the Claude call. A Block returns the story's sentence and makes no call; a Warn makes the call and returns the warning with the feedback.
 - [ ] A team prompt in its own file. It gets the P1 numbers only, never raw `DailyStats`.
 - [ ] **One Claude call per roster per week.** Athletes marked "not enough data" are left out of the call and counted.
@@ -181,7 +180,7 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 |---|---|---|---|
 | Before P1: merge PR #68 (closes #73) | Esmeralda | Done (merged by 12-01) | PR #68 |
 | P0 Read, blocking stories | Esmeralda | In progress (Carlos OK 12-01) | #77 |
-| Design note (gates all code) | Matthew | Not sent | — |
+| Design note (no longer gates code) | Matthew | Not sent | — |
 | P1 Roster summary | Esmeralda | Not started | — |
 | P2 Basic generation + team guardrails (12-05) | Hannah | Not started; after PR #71 merges | — |
 | P3 Schema doc, module, Team Insights view | Haley | Not started | — |
