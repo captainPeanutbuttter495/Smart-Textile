@@ -4,14 +4,37 @@ title: "Coaching Dashboard: team feedback for the coach's roster, generated from
 area: Coaching Dashboard / AI
 priority: Medium
 status: DRAFT (for review with Matthew)
-assignee: Esmeralda (proposed), with Matthew
-github_issue: —
+assignee: Esmeralda (P0, P1), Hannah (P2 + team guardrails), Haley (P3 save + view), with Matthew
+github_issue: "#77 (body drafted in [[Issue77_Team_Feedback_Draft]])"
 created: 2026-11-25
-updated: 2026-11-26
+updated: 2026-12-03
 target: Sat 2026-12-05 (P2). The presentation is Mon 12-07.
 ---
 
 # T-022: Team feedback for the coach's roster
+
+> **Split into three owners (2026-12-03, Matthew).** Esmeralda asked to share the ticket. The phases now go to three people:
+>
+> | Who | Phases | What |
+> |---|---|---|
+> | **Esmeralda** | P0, P1 | The reading, the **team blocking stories**, the design note, and the roster summary route (no Claude) |
+> | **Hannah** | P2 + team guardrails | The team prompt and the Claude call, plus the block/warn checks before the call, coded from Esmeralda's P0 stories |
+> | **Haley** | P3 | The saved team document: its module and its schema doc (her `CoachInsights` pattern), the "Generate" button and the "Team feedback" view |
+>
+> - **Order.** Esmeralda's design note gates everyone: nobody writes code until it has been emailed (Dr. Jiang's 11-24 rule). Then P1 (Esmeralda), P2 (Hannah), and P3 (Haley) can overlap: Haley builds against P2's reply fields as the note defines them.
+> - **The saved document.** The note proposes it (path, reply fields, who can read it). Haley writes the schema doc and the module in her PR, and Matthew reviews it there. This replaces the 11-26 decision that Esmeralda designs and owns it.
+> - **Hannah's other work comes first.** Finish and merge PR #71 (T-019, [[PR71_Followup_Review]]) before P2. Henry's four uncoded athlete-card cases (C, E, L, K in `dataQuality.js`) are also Hannah's, but only **after Henry's PR #89 merges and after Dec 7**, so she doesn't edit the file he's still fixing.
+> - **Haley's T-020 tuning** is unchanged; P3 is added to it.
+> - Each person's section below is marked with their name. Everything else in the ticket still applies to all three.
+
+> **Go-ahead (2026-12-01, Matthew).** Carlos agreed. PR #68 (closes #73) and PR #58 are merged into main. Esmeralda starts **P0 now**. **P1 code starts once the design note has been emailed** to Dr. Jiang's thread (Muhammad, Carlos, Matthew) and the group. Aim to send it by Wed 12-2. Branch from current main. She doesn't wait on Henry's PRs for P0 or P1. Only P2 needs his Claude call (PR #92, stacked on #89, still in review).
+
+> **GitHub issues (2026-11-30).** Esmeralda opened three issues on 11-29. They're being cleaned up so the AI work runs as one phased issue:
+> - **#77** "AI Feature on Team Builder" (blank) becomes **this ticket's issue**: renamed to "AI team feedback for the coach's roster", with the phase checklist as its body. The draft to paste is [[Issue77_Team_Feedback_Draft]]. The feature goes on **Team Insights**, not Team Builder.
+> - **#73** (Team Builder roster from `useCoachRoster`) is the code already in PR #68, which isn't merged. Merge #68 with "Closes #73" before P1, because this ticket reuses the hook.
+> - **#76** (save and load a coach's lineup in Firebase) is **on hold until next semester**. It isn't AI, it isn't needed for 12-05 or 12-07, and its new storage would need its own design note.
+>
+> **Chris (Nov 29) for P4:** resting HR against each athlete's own baseline (about 10% above it is worth a look); a short night most of the roster shares (late bus back from an away game) is a schedule event, not an individual problem; poor sleep is worded as "worth a conversation", never an accusation. Chris records with a WHOOP, so his days only reach `DailyStats` if someone imports them (open question 8).
 
 > **Draft.** Not sent to Esmeralda yet. Open points before it goes out:
 > - Carlos agrees Esmeralda joins this work, and agrees to a new view on Team Insights (his page).
@@ -28,7 +51,7 @@ target: Sat 2026-12-05 (P2). The presentation is Mon 12-07.
 
 Three people work on AI feedback for the coach. This ticket is the third row.
 
-| | Henry (T-017) | Haley (T-020) | **Esmeralda (this ticket)** |
+| | Henry (T-017) | Haley (T-020) | **Esmeralda, Hannah, Haley (this ticket)** |
 |---|---|---|---|
 | About | One selected athlete, 7 days | The same card: tunes its prompt | The coach's whole roster, 7 days |
 | Metrics | All | All | **Sleep and resting heart rate only** |
@@ -55,7 +78,7 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 
 ## Phases
 
-### P0: Read, write the blocking stories, then the design note (before any code)
+### P0 (Esmeralda): Read, write the blocking stories, then the design note (before any code)
 - [ ] Do the reading in T-023.
 - [ ] **Write the user stories for when team feedback must be blocked or warned**, the way Hannah does for the athlete card in [[T-019_Coach_AI_Guardrail_User_Stories]]. Read T-019 first and reuse its format:
   - "As a coach, when [what happened], I want the team feedback to [block / warn / allow], so that [why]."
@@ -70,12 +93,13 @@ Three people work on AI feedback for the coach. This ticket is the third row.
   - **Don't rewrite T-019's cases.** What makes one athlete's day or week unusable (watch off overnight, charging, and so on) is Hannah's. Point to her story.
   - Add 3 short journeys (normal, blocked, warned) and a status table, like T-019.
   - These stories answer open question 5. The numbers come from the stories, not from a guess in code.
-- [ ] **Design the saved team document yourself.** You own it (Matthew, 2026-11-26); Matthew reviews it in your PR like any other work. Haley's `CoachInsights` schema doc is a good pattern to read: the path, each field with its type, and who can read it.
+  - **Hannah codes these stories** in P2, so write each "How we could tell" line as something code can check.
+- [ ] **Propose the saved team document in the note:** the path, the reply fields, and who can read it. Haley turns it into the schema doc and the module in P3.
 - [ ] Write the 1-2 page design note: what the coach sees, the route, what is sent to Claude, the reply fields, the saved document, the stories' decisions, and answers to the open questions below.
 - [ ] Share it with Carlos and the group.
 - **Done when:** the stories and the note are shared, and Matthew and Carlos have agreed to them.
 
-### P1: Roster summary (no Claude)
+### P1 (Esmeralda): Roster summary (no Claude)
 - [ ] One server route for the signed-in coach's roster and one week, for example `GET /api/coach/team-summary?windowEnd=YYYY-MM-DD`.
   - Get the roster, then **one `authorize(...)` call for the athlete ids**, before reading any `DailyStats`. An athlete the coach can't access is left out, not shown as an error.
   - `windowEnd` defaults to yesterday and can never be later than yesterday. The feedback **always covers the 7 days ending on it** (decided). A month or a semester are possible later lengths, not built now.
@@ -87,7 +111,9 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 - [ ] An athlete with too few days is marked "not enough data" and gets no averages. "Too few" comes from your P0 stories.
 - **Done when:** for Matthew's and Carlos's real weeks, the route's numbers match their `DailyStats` documents by hand.
 
-### P2: Basic generation (target Sat 12-05)
+### P2 (Hannah): Basic generation and team guardrails (target Sat 12-05)
+- Starts after PR #71 is merged and the design note is emailed. Builds on Esmeralda's P1 route and Henry's Claude client (PR #92).
+- [ ] **Team guardrails:** code Esmeralda's P0 stories as checks that run **before** the Claude call. A Block returns the story's sentence and makes no call; a Warn makes the call and returns the warning with the feedback.
 - [ ] A team prompt in its own file. It gets the P1 numbers only, never raw `DailyStats`.
 - [ ] **One Claude call per roster per week.** Athletes marked "not enough data" are left out of the call and counted.
 - [ ] Fixed reply fields, checked on the server before use. Starting proposal: `teamSummary` (a short paragraph), `sleep` (a list of points), `restingHeartRate` (a list of points). Settle the names in the design note.
@@ -96,8 +122,10 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 - [ ] Record the tokens and cost of each call.
 - **Done when:** the route returns Claude's team feedback for a real roster (Matthew and Carlos on it), and the cost per roster is written down. **This is the Dec 5 deliverable.** It can be shown from the route's response if the page isn't ready.
 
-### P3: Save it and show it on Team Insights (bonus for 12-07, otherwise after)
-- [ ] Save the result as the team document you designed in P0, so reloading the page doesn't call Claude again. Starting suggestion for the path: `Users/{coachUid}/TeamInsights/{windowEnd}`. It is a new collection that holds the generated feedback, not a copy of the health numbers; `CoachInsights` doesn't change.
+### P3 (Haley): Save it and show it on Team Insights (bonus for 12-07, otherwise after)
+- [ ] **Schema doc** for the team document, in the same shape as `docs/coach-insights-schema.md`: the path, each field with its type, and who can read it. Start from the design note's proposal.
+- [ ] **Module** that reads and writes it, like your `CoachInsights` module. Hannah's P2 route calls it to save.
+- [ ] Save the result as that team document, so reloading the page doesn't call Claude again. Starting suggestion for the path: `Users/{coachUid}/TeamInsights/{windowEnd}`. It is a new collection that holds the generated feedback, not a copy of the health numbers; `CoachInsights` doesn't change.
 - [ ] **Generation starts from a "Generate" button**, never on page load (Matthew, 2026-11-26). Opening the view only reads the saved document.
 - [ ] A "Team feedback" view mode on `/team-insights`: the summary, the sleep and resting heart rate points, each named athlete linking to their Athlete Info page, and the "not enough data" list.
 - [ ] States to show: loading, no feedback yet, not enough athletes with data, error.
@@ -107,30 +135,35 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 - Thresholds come from [[Chris_Advice_Notes]], the same source Haley uses, so the team view and the athlete card don't disagree.
 - Use Haley's method from T-020: fixed weeks, before and after, side by side.
 
-## Kept separate from Haley's work (T-020)
+## Kept separate from the athlete card (T-017, T-020)
 
-- **Different files.** Haley edits Henry's coach prompt and `docs/coach-prompt-tuning.md`. You have your own prompt file, route and component.
-- **Different saved data.** You never read or write `CoachInsights`. Haley can clear and regenerate athlete insights at any time without affecting the team view.
+- **Different files.** Henry's coach prompt and Haley's tuning of it (`docs/coach-prompt-tuning.md`) stay as they are. Team feedback has its own prompt file, route and component.
+- **Different saved data.** Team feedback never reads or writes `CoachInsights`. Athlete insights can be cleared and regenerated at any time without affecting the team view.
 - **Shared, and nothing else:** the thresholds in [[Chris_Advice_Notes]] (from P4), and the Claude call setup (open question 2).
 
 ## Open questions (answer in the design note)
 
-1. **Which `DailyStats` reader?** Build on PR #58's `teamDailyStats.cjs` (merge #58 first, or branch from it), or wait for Henry's per-athlete reader? Don't write a third one.
-2. **The Claude call and the key.** Henry owns the first Claude call on the dashboard server and his own key. Do you share his setup once it exists, or have your own key until then?
+1. **Which `DailyStats` reader?** **Answered 12-01:** PR #58 is merged, so build on `server/integrations/firebase/teamDailyStats.cjs` on main. Don't write another one.
+2. **The Claude call and the key.** Henry owns the first Claude call on the dashboard server and his own key. **Proposed 12-01:** reuse his Claude client from PR #92 once it merges. Settle the key in the note.
 3. **How the coach picks which week.** Proposal, waiting on Matthew's OK: the end date of the range already picked on Team Insights is `windowEnd` (capped at yesterday), and the start date is ignored. With no range picked, the view uses yesterday. The view must say which 7 days it covers, because the picked range can be shorter or longer.
 4. **Names sent to Claude in production.** Ask Dr. Jiang: may athlete names be sent to Claude, or do we send "Athlete 1, Athlete 2" and map the names back on the server? The same question is still open for saving athletes' health data. It doesn't block P2.
 5. **How many days make "enough data"** for one athlete, and **how many athletes** with a usable week are needed before a team call is made? Your P0 stories answer this.
 6. **What counts as a resting heart rate change worth mentioning?** A stated rule (for example, the last 3 days against the earlier 4, 5 bpm or more) is easier to defend than leaving it to Claude.
 7. **When an athlete leaves the roster,** is the saved team document dropped?
-8. **Demo roster.** Which coach account do Matthew and Carlos sit under, and do the test athletes (no data) stay on it?
+8. **Demo roster.** Which coach account do Matthew and Carlos sit under, and do the test athletes (no data) stay on it? Chris (a WHOOP user, not on the app) joins only if his export is loaded into a test account's `DailyStats` with `source: "whoop"`.
 
 ### Decided (2026-11-26, Matthew)
 
-- **Esmeralda designs and owns the saved team document.** No separate review by Haley; Matthew reviews it in her PR.
+- ~~**Esmeralda designs and owns the saved team document.**~~ Replaced 12-03: Esmeralda proposes it in the note, Haley writes the schema doc and module, Matthew reviews Haley's PR.
 - **A fixed 7 days.** Longer ranges (a month, a semester) are future work. Whole roster is the working rule until Matthew says otherwise.
 - **A "Generate" button** starts generation. Nothing is generated on page load.
 - **Real names may be sent to Claude for the demo**, because the roster is only Matthew and the co-leads.
-- **Esmeralda writes the blocking user stories for team feedback**, modeled on T-019.
+- **Esmeralda writes the blocking user stories for team feedback**, modeled on T-019. (12-03: Hannah codes them in P2.)
+
+### Decided (2026-12-03, Matthew)
+
+- The ticket is split: Esmeralda P0 + P1, Hannah P2 + team guardrails, Haley P3 (save + view).
+- Hannah finishes PR #71 first. Henry's four uncoded cases (C, E, L, K) are hers after #89 merges and after Dec 7.
 
 ## Rules
 
@@ -143,13 +176,14 @@ Three people work on AI feedback for the coach. This ticket is the third row.
 
 ## Progress checklist
 
-| Phase | Status | Branch / PR |
-|---|---|---|
-| P0 Read, blocking stories, design note | Draft, waiting on Carlos | — |
-| P1 Roster summary | Not started | — |
-| P2 Basic generation (12-05) | Not started | — |
-| P3 Save and Team Insights view | Not started | — |
-| P4 Tune with Chris's notes | Later | — |
+| Phase | Owner | Status | Branch / PR |
+|---|---|---|---|
+| Before P1: merge PR #68 (closes #73) | Esmeralda | Done (merged by 12-01) | PR #68 |
+| P0 Read, blocking stories, design note | Esmeralda | In progress (Carlos OK 12-01); note not yet emailed (was due 12-02) | #77 |
+| P1 Roster summary | Esmeralda | Not started | — |
+| P2 Basic generation + team guardrails (12-05) | Hannah | Not started; after PR #71 merges | — |
+| P3 Schema doc, module, Team Insights view | Haley | Not started | — |
+| P4 Tune with Chris's notes | Later | Later | — |
 
 ## Related
 

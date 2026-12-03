@@ -84,6 +84,7 @@ Add one row per decision, newest at the bottom.
 | 2026-11-26 | Athlete names sent to Claude: fine for now (only the leads' own data). For production, ask Dr. Jiang | Matthew | Same open issue as saving athletes' health metrics |
 | 2026-11-30 | Chris's Nov 29 cases (M: no RHR baseline, N: team schedule night, O: poor sleep with an unknown reason, plus privacy) are out of scope this semester. Hannah lists them as Future work on PR #71 and picks them up next semester ([[PR71_Comment_Chris_Cases]]) | Matthew | Chris judges RHR against the athlete's own baseline, wants team-schedule nights not blamed on individuals, and wants check-ins instead of accusations |
 | 2026-12-03 | PR #71 stays the open item for T-019: Hannah closed issue #65 on Dec 2, but the PR is unmerged and unchanged since Nov 28. Follow-up comment in [[PR71_Followup_Review]]. Proposed, pending Matthew: F stays Warn only, a usable day follows the code (steps alone doesn't count), and mixed sources (K) shouldn't warn | Matthew | The full review against Henry's `checkCoachData` (PR #89) found the stories and the code disagree on those three points |
+| 2026-12-03 | T-022 split into three owners: Esmeralda P0 + P1 (stories, design note, roster summary), Hannah P2 + team guardrails coded from Esmeralda's stories, Haley P3 (schema doc, module, Generate button and view). Hannah finishes PR #71 first; Henry's uncoded cases C, E, L, K are hers after #89 merges and after Dec 7 | Matthew | Esmeralda asked to share the ticket; the design note still gates all code |
 
 ## Contents
 
