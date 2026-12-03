@@ -7,10 +7,14 @@ status: Ready
 assignee: Hannah (Team Lead), with Matthew
 github_issue: —
 created: 2026-11-23
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # T-019: When should the coach AI card NOT generate feedback?
+
+> **Update (2026-12-03): issue closed, PR still open.** Hannah closed GitHub issue #65 on Dec 2, but PR **#71** isn't merged and has no commits after Nov 28, so the Nov 30 asks (Future work section, status column) are still missing. Matthew reviewed all 14 files against Henry's `checkCoachData` (PR #89) and wrote a follow-up comment: [[PR71_Followup_Review]]. It has 13 items; the ones needed before merge are the Future work section, the status column, case A's T-017 line and time window, case H counting from yesterday, and case G's definition of a usable day. Three points are Matthew's call: F's new Block rule, the usable-day definition, and whether mixed sources (K) should warn.
+
+> **Update (2026-11-30): new cases from Chris.** Hannah's A-L draft is on PR **#71** (`feature/coach-ai-guardrail-stories`, folder `AI_Generator_Blocker/`), so P0 and P1 are done. Matthew's Nov 29 meeting with Chris raised **cases M, N and O** and a privacy item. They're **out of scope this semester**: Hannah only lists them in a Future work section, and they're next semester's work (see "Future work" below). The comment Matthew posts on the PR is [[PR71_Comment_Chris_Cases]].
 
 > **Owner change (2026-11-25):** Haley moved to tuning the coach prompt ([[T-020_Coach_Prompt_Tuning_With_Chris]]), so Hannah owns this ticket alone. Haley still answers questions about the `level` and `reasons` fields in her schema.
 >
@@ -80,6 +84,21 @@ Every one of these needs at least one story. Feel free to add your own.
 | J | A very inactive day that's real (studying all day), so low activity is real, not missing | Matthew, Nov 10 |
 | K | The week mixes sources (`fitbit`, then `health_connect`) | T-017 #10 |
 | L | The heart-rate timeline is missing completely (`hr5min` is `null`) | T-017 #7 |
+**Optional notes on existing cases (Chris, Nov 29). They don't change any decision:**
+- **A / E:** the same pattern also comes from a sensor pushed off the skin during sleep, or a strap taken off for an event and forgotten.
+- **F / J:** `workouts[]` can be wrong both ways. It misses workouts that athletes log by hand, and auto-detect has logged a presentation as a workout.
+- **K:** the sources may later include `whoop` (bicep strap). Still Allow.
+
+### Future work: out of scope this semester (Chris, Nov 29)
+
+These are **not** part of this ticket's deliverable. Hannah only **lists** them in a "Future work (next semester)" section of the doc, so the spec and the Dec 7 presentation show them. She'll pick them up next semester. No stories, decisions or detection rules are needed now.
+
+| # | Situation | Starting idea for next semester |
+|---|---|---|
+| M | Too few resting-HR days to know the athlete's normal (Chris judges resting HR against the athlete's own baseline, flagged at about 10% above it) | Probably Warn, and don't flag RHR. Open question: how many days make a baseline |
+| N | A bad night caused by the team schedule (back from an away game at 1:30 AM) | Probably Allow, and that night isn't the headline. Spotting a team night needs the whole roster (overlaps T-022) |
+| O | A week of poor sleep for a reason the data can't show (stress, grief) | Probably Allow, with wording rules: never guess a cause, suggest a check-in |
+| Privacy | Some athletes wouldn't want a coach to see their weekend or outlier nights | Count outlier nights instead of describing them, and per-athlete consent. Needs Dr. Jiang |
 
 ## Story format
 
@@ -133,10 +152,10 @@ Plain numbered steps are enough. A sketch or wireframe is optional.
 
 | Phase | Status | Owner | Branch / PR |
 |-------|--------|-------|-------------|
-| P0 Read and plan | Not started | Hannah | — |
-| P1 Stories and journeys | Not started | Hannah | — |
-| P2 Review with Matthew | Not started | Hannah + Matthew | — |
-| P3 Publish (repo doc + spec) | Not started | Hannah | — |
+| P0 Read and plan | Done | Hannah | — |
+| P1 Stories and journeys | Done (A-L + 3 journeys, 11-27/11-28) | Hannah | `feature/coach-ai-guardrail-stories`, PR #71 |
+| P2 Review with Matthew | In review: full review done 12-03, 13 items for Hannah ([[PR71_Followup_Review]]); Future work section (M-O, privacy) still missing ([[PR71_Comment_Chris_Cases]]) | Hannah + Matthew | PR #71 |
+| P3 Publish (repo doc + spec) | Not started (issue #65 was closed 12-02, but the PR isn't merged; status table, spec section and Henry's summary are open) | Hannah | PR #71 |
 
 ## Acceptance criteria
 

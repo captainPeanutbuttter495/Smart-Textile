@@ -82,6 +82,8 @@ Add one row per decision, newest at the bottom.
 | 2026-11-26 | Team feedback is generated from a button, not when the page loads | Matthew | The coach decides when a paid call is made |
 | 2026-11-26 | Esmeralda also writes user stories for when team feedback must be blocked, in the format of T-019 | Matthew | The roster has its own missing-data cases, and Dr. Jiang asked for these as stories |
 | 2026-11-26 | Athlete names sent to Claude: fine for now (only the leads' own data). For production, ask Dr. Jiang | Matthew | Same open issue as saving athletes' health metrics |
+| 2026-11-30 | Chris's Nov 29 cases (M: no RHR baseline, N: team schedule night, O: poor sleep with an unknown reason, plus privacy) are out of scope this semester. Hannah lists them as Future work on PR #71 and picks them up next semester ([[PR71_Comment_Chris_Cases]]) | Matthew | Chris judges RHR against the athlete's own baseline, wants team-schedule nights not blamed on individuals, and wants check-ins instead of accusations |
+| 2026-12-03 | PR #71 stays the open item for T-019: Hannah closed issue #65 on Dec 2, but the PR is unmerged and unchanged since Nov 28. Follow-up comment in [[PR71_Followup_Review]]. Proposed, pending Matthew: F stays Warn only, a usable day follows the code (steps alone doesn't count), and mixed sources (K) shouldn't warn | Matthew | The full review against Henry's `checkCoachData` (PR #89) found the stories and the code disagree on those three points |
 
 ## Contents
 
