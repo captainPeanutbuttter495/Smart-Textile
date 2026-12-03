@@ -18,7 +18,7 @@ target: Working generation by Sat 12-05. The presentation is Mon 12-07.
 
 > **First:** finish and merge your PR #71 (the athlete-card stories, see [[PR71_Followup_Review]]). Then start here.
 >
-> **Later, not part of this ticket:** Henry's four uncoded athlete-card cases (C, E, L, K in `server/modules/athletes/dataQuality.js`). They're yours **after Henry's PR #89 merges and after Dec 7**, so you don't edit the file he's still fixing.
+> **Later, not part of this ticket:** finishing the athlete-card guardrails in Henry's `checkCoachData` (the case A bug, cases C, E, L, the K change, and your sentences) is [[T-027_Athlete_Card_Guardrail_Fixes]]. It's yours **after Henry's PR #89 merges and after Dec 7**.
 
 ## What the feature does
 
